@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>BTC Algo Backtester</title>
+
+    <!-- Chart.js -->
+    <script
+        src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js">
+    </script>
+
+    <!-- Main CSS -->
+    <link
+        rel="stylesheet"
+        href="./css/style.css"
+    >
+</head>
+
+<body>
+
+    <!-- =====================================================
+         HEADER
+    ====================================================== -->
+
+    <header>
+
+        <div>
+
+            <h1>
+                BTC Algo Backtester
+            </h1>
+
+            <p>
+                MACD + 9 EMA High • 2-Candle Breakout • Custom Risk/Reward
+            </p>
+
+        </div>
+
+        <span id="status">
+            READY
+        </span>
+
+    </header>
+
+
+    <main>
+
+        <!-- =================================================
+             SETTINGS
+        ================================================== -->
+
+        <section class="panel">
+
+            <h2>
+                Strategy & Backtest Settings
+            </h2>
+
+
+            <div class="grid">
+
+                <!-- Symbol -->
+
+                <label>
+
+                    Symbol
+
+                    <select id="symbol">
+
+                        <option value="BTCUSD">
+                            BTCUSD
+                        </option>
+
+                    </select>
+
+                </label>
+
+
+                <!-- Data Source -->
+
+                <label>
+
+                    Data Source
+
+                    <select id="source">
+
+                        <option value="delta">
+                            Delta API
+                        </option>
+
+                        <option value="csv">
+                            CSV
+                        </option>
+
+                    </select>
+
+                </label>
+
+
+                <!-- Start Date -->
+
+                <label>
+
+                    Start
+
+                    <input
+                        id="start"
+                        type="datetime-local"
+                    >
+
+                </label>
+
+
+                <!-- End Date -->
+
+                <label>
+
+                    End
+
+                    <input
+                        id="end"
+                        type="datetime-local"
+                    >
+
+                </label>
+
+
+                <!-- Initial Capital -->
+
+                <label>
+
+                    Initial Capital
+
+                    <input
+                        id="capital"
+                        type="number"
+                        value="100000"
+                        min="1"
+                        step="1000"
+                    >
+
+                </label>
+
+
+                <!-- Risk -->
+
+                <label>
+
+                    Risk / Trade %
+
+                    <input
+                        id="risk"
+                        type="number"
+                        value="1"
+                        min="0.01"
+                        step="0.1"
+                    >
+
+                </label>
+
+
+                <!-- =================================================
+                     NEW: RISK REWARD
+                ================================================== -->
+
+                <label>
+
+                    Risk / Reward
+
+                    <input
+                        id="rr"
+                        type="number"
+                        value="3"
+                        min="0.1"
+                        step="0.1"
+                    >
+
+                </label>
+
+
+                <!-- MACD Fast -->
+
+                <label>
+
+                    MACD Fast
+
+                    <input
+                        id="fast"
+                        type="number"
+                        value="12"
+                        min="1"
+                    >
+
+                </label>
+
+
+                <!-- MACD Slow -->
+
+                <label>
+
+                    MACD Slow
+
+                    <input
+                        id="slow"
+                        type="number"
+                        value="26"
+                        min="2"
+                    >
+
+                </label>
+
+
+                <!-- MACD Signal -->
+
+                <label>
+
+                    MACD Signal
+
+                    <input
+                        id="signal"
+                        type="number"
+                        value="9"
+                        min="1"
+                    >
+
+                </label>
+
+
+                <!-- EMA -->
+
+                <label>
+
+                    EMA High
+
+                    <input
+                        id="ema"
+                        type="number"
+                        value="9"
+                        min="1"
+                    >
+
+                </label>
+
+            </div>
+
+
+            <!-- =================================================
+                 ACTION BUTTONS
+            ================================================== -->
+
+            <div class="actions">
+
+                <!-- CSV file input -->
+
+                <input
+                    id="file"
+                    type="file"
+                    accept=".csv"
+                    hidden
+                >
+
+
+                <!-- Choose CSV -->
+
+                <button
+                    id="choose"
+                    type="button"
+                >
+                    Choose CSV
+                </button>
+
+
+                <!-- Fetch Delta -->
+
+                <button
+                    id="fetch"
+                    type="button"
+                >
+                    Fetch Delta Data
+                </button>
+
+
+                <!-- Run -->
+
+                <button
+                    id="run"
+                    type="button"
+                >
+                    Run Backtest
+                </button>
+
+
+                <!-- Reset -->
+
+                <button
+                    id="reset"
+                    type="button"
+                >
+                    Reset
+                </button>
+
+            </div>
+
+
+            <!-- Data Information -->
+
+            <p id="info">
+
+                Load BTC 5-minute candles from Delta API
+                or upload a CSV file.
+
+            </p>
+
+        </section>
+
+
+        <!-- =====================================================
+             STRATEGY DESCRIPTION
+        ====================================================== -->
+
+        <section class="panel">
+
+            <h2>
+                Current Strategy
+            </h2>
+
+            <div class="strategy-box">
+
+                <div class="strategy-item">
+
+                    <strong>
+                        15M MACD
+                    </strong>
+
+                    <span>
+                        MACD Line &gt; Signal Line
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        5M MACD
+                    </strong>
+
+                    <span>
+                        MACD Line &gt; Signal Line
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        Setup Candle
+                    </strong>
+
+                    <span>
+                        Green Candle
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        EMA Condition
+                    </strong>
+
+                    <span>
+                        High &gt; 9 EMA High
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        EMA Touch
+                    </strong>
+
+                    <span>
+                        Low ≤ 9 EMA High
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        Entry
+                    </strong>
+
+                    <span>
+                        Setup Candle High Break
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        Entry Window
+                    </strong>
+
+                    <span>
+                        Next 2 Candles
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        Stop Loss
+                    </strong>
+
+                    <span>
+                        Setup Candle Low
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        Take Profit
+                    </strong>
+
+                    <span>
+                        Custom Risk/Reward
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        Multiple Trades
+                    </strong>
+
+                    <span>
+                        No new trade until SL/TP
+                    </span>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================================
+             METRICS
+        ====================================================== -->
+
+        <section
+            class="metrics"
+            id="metrics"
+        >
+
+        </section>
+
+
+        <!-- =====================================================
+             CHARTS
+        ====================================================== -->
+
+        <section class="charts">
+
+
+            <!-- Equity -->
+
+            <div class="panel">
+
+                <h2>
+                    Equity Curve
+                </h2>
+
+                <canvas
+                    id="equity"
+                ></canvas>
+
+            </div>
+
+
+            <!-- Drawdown -->
+
+            <div class="panel">
+
+                <h2>
+                    Drawdown
+                </h2>
+
+                <canvas
+                    id="dd"
+                ></canvas>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================================
+             TRADES
+        ====================================================== -->
+
+        <section class="panel">
+
+            <h2>
+                Trades
+            </h2>
+
+            <div class="table">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                #
+                            </th>
+
+                            <th>
+                                Setup Time
+                            </th>
+
+                            <th>
+                                Entry Time
+                            </th>
+
+                            <th>
+                                Entry
+                            </th>
+
+                            <th>
+                                SL
+                            </th>
+
+                            <th>
+                                TP
+                            </th>
+
+                            <th>
+                                Exit
+                            </th>
+
+                            <th>
+                                Result
+                            </th>
+
+                            <th>
+                                R
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody id="trades">
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================================
+             DEBUG / LOG
+        ====================================================== -->
+
+        <section class="panel">
+
+            <h2>
+                Backtest Log & Strategy Debug
+            </h2>
+
+            <pre id="log"></pre>
+
+        </section>
+
+    </main>
+
+
+    <!-- =====================================================
+         APPLICATION JAVASCRIPT
+    ====================================================== -->
+
+    <script
+        type="module"
+        src="./js/app.js"
+    ></script>
+
+</body>
+
+</html>

@@ -1,0 +1,1 @@
+import{ema}from"./ema.js";export function macd(c,fast=12,slow=26,signal=9){let cl=c.map(x=>x.close),a=ema(cl,fast),b=ema(cl,slow),m=cl.map((_,i)=>a[i]!=null&&b[i]!=null?a[i]-b[i]:null),s=ema(m,signal);return c.map((x,i)=>({...x,macd:m[i],signal:s[i],bullishCross:i>0&&m[i-1]!=null&&s[i-1]!=null&&m[i]!=null&&s[i]!=null&&m[i-1]<=s[i-1]&&m[i]>s[i]}))}

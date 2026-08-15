@@ -1,0 +1,1 @@
+export const CONFIG={baseUrl:"https://api.india.delta.exchange",symbol:"BTCUSD",resolution:"5m",emaPeriod:9,fast:12,slow:26,signal:9,rr:3};
