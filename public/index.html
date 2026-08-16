@@ -2,6 +2,7 @@
 <html lang="en">
 
 <head>
+
     <meta charset="UTF-8">
 
     <meta
@@ -11,17 +12,26 @@
 
     <title>BTC Algo Backtester</title>
 
-    <!-- Chart.js -->
+    <!-- =====================================================
+         CHART.JS
+    ====================================================== -->
+
     <script
         src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js">
     </script>
+   
 
-    <!-- Main CSS -->
+    <!-- =====================================================
+         MAIN CSS
+    ====================================================== -->
+
     <link
         rel="stylesheet"
         href="./css/style.css"
     >
+
 </head>
+
 
 <body>
 
@@ -38,7 +48,7 @@
             </h1>
 
             <p>
-                MACD + 9 EMA High • 2-Candle Breakout • Custom Risk/Reward
+                5M + 15M MACD • EMA High/Low • 2-Candle Breakout • Custom Risk/Reward
             </p>
 
         </div>
@@ -65,7 +75,9 @@
 
             <div class="grid">
 
-                <!-- Symbol -->
+                <!-- =================================================
+                     SYMBOL
+                ================================================== -->
 
                 <label>
 
@@ -82,7 +94,9 @@
                 </label>
 
 
-                <!-- Data Source -->
+                <!-- =================================================
+                     DATA SOURCE
+                ================================================== -->
 
                 <label>
 
@@ -103,7 +117,9 @@
                 </label>
 
 
-                <!-- Start Date -->
+                <!-- =================================================
+                     START DATE
+                ================================================== -->
 
                 <label>
 
@@ -117,7 +133,9 @@
                 </label>
 
 
-                <!-- End Date -->
+                <!-- =================================================
+                     END DATE
+                ================================================== -->
 
                 <label>
 
@@ -131,7 +149,9 @@
                 </label>
 
 
-                <!-- Initial Capital -->
+                <!-- =================================================
+                     INITIAL CAPITAL
+                ================================================== -->
 
                 <label>
 
@@ -140,15 +160,17 @@
                     <input
                         id="capital"
                         type="number"
-                        value="100000"
+                        value="2000"
                         min="1"
-                        step="1000"
+                        step="100"
                     >
 
                 </label>
 
 
-                <!-- Risk -->
+                <!-- =================================================
+                     RISK PER TRADE
+                ================================================== -->
 
                 <label>
 
@@ -166,7 +188,65 @@
 
 
                 <!-- =================================================
-                     NEW: RISK REWARD
+                     LEVERAGE
+                ================================================== -->
+
+                <label>
+
+                    Leverage
+
+                    <select id="leverage">
+
+                        <option value="1">
+                            1×
+                        </option>
+
+                        <option value="2">
+                            2×
+                        </option>
+
+                        <option value="5">
+                            5×
+                        </option>
+
+                        <option value="10">
+                            10×
+                        </option>
+
+                        <option value="20">
+                            20×
+                        </option>
+
+                        <option value="25">
+                            25×
+                        </option>
+
+                        <option value="50">
+                            50×
+                        </option>
+
+                        <option value="100">
+                            100×
+                        </option>
+
+                        <option value="125">
+                            125×
+                        </option>
+
+                        <option
+                            value="200"
+                            selected
+                        >
+                            200×
+                        </option>
+
+                    </select>
+
+                </label>
+
+
+                <!-- =================================================
+                     RISK / REWARD
                 ================================================== -->
 
                 <label>
@@ -184,7 +264,9 @@
                 </label>
 
 
-                <!-- MACD Fast -->
+                <!-- =================================================
+                     MACD FAST
+                ================================================== -->
 
                 <label>
 
@@ -200,7 +282,9 @@
                 </label>
 
 
-                <!-- MACD Slow -->
+                <!-- =================================================
+                     MACD SLOW
+                ================================================== -->
 
                 <label>
 
@@ -216,7 +300,9 @@
                 </label>
 
 
-                <!-- MACD Signal -->
+                <!-- =================================================
+                     MACD SIGNAL
+                ================================================== -->
 
                 <label>
 
@@ -232,11 +318,13 @@
                 </label>
 
 
-                <!-- EMA -->
+                <!-- =================================================
+                     EMA PERIOD
+                ================================================== -->
 
                 <label>
 
-                    EMA High
+                    EMA Period
 
                     <input
                         id="ema"
@@ -251,12 +339,95 @@
 
 
             <!-- =================================================
+                 STRATEGY CONTROLS
+            ================================================== -->
+
+            <div class="strategy-controls">
+
+                <h3>
+                    Strategy Controls
+                </h3>
+
+
+                <div class="strategy-toggle-row">
+
+
+                    <!-- =================================================
+                         BUY STRATEGY
+                    ================================================== -->
+
+                    <div class="strategy-toggle">
+
+                        <span>
+                            BUY Strategy
+                        </span>
+
+                        <label class="switch">
+
+                            <input
+                                id="enableBuy"
+                                type="checkbox"
+                                checked
+                            >
+
+                            <span class="slider"></span>
+
+                        </label>
+
+                        <span
+                            id="buyStatus"
+                            class="strategy-status"
+                        >
+                            ON
+                        </span>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         SELL STRATEGY
+                    ================================================== -->
+
+                    <div class="strategy-toggle">
+
+                        <span>
+                            SELL Strategy
+                        </span>
+
+                        <label class="switch">
+
+                            <input
+                                id="enableSell"
+                                type="checkbox"
+                                checked
+                            >
+
+                            <span class="slider"></span>
+
+                        </label>
+
+                        <span
+                            id="sellStatus"
+                            class="strategy-status"
+                        >
+                            ON
+                        </span>
+
+                    </div>
+
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
                  ACTION BUTTONS
             ================================================== -->
 
             <div class="actions">
 
-                <!-- CSV file input -->
+                <!-- CSV FILE -->
 
                 <input
                     id="file"
@@ -266,7 +437,7 @@
                 >
 
 
-                <!-- Choose CSV -->
+                <!-- CHOOSE CSV -->
 
                 <button
                     id="choose"
@@ -276,7 +447,7 @@
                 </button>
 
 
-                <!-- Fetch Delta -->
+                <!-- FETCH DELTA -->
 
                 <button
                     id="fetch"
@@ -286,7 +457,7 @@
                 </button>
 
 
-                <!-- Run -->
+                <!-- RUN BACKTEST -->
 
                 <button
                     id="run"
@@ -296,7 +467,7 @@
                 </button>
 
 
-                <!-- Reset -->
+                <!-- RESET -->
 
                 <button
                     id="reset"
@@ -308,12 +479,14 @@
             </div>
 
 
-            <!-- Data Information -->
+            <!-- =================================================
+                 DATA INFORMATION
+            ================================================== -->
 
             <p id="info">
 
-                Load BTC 5-minute candles from Delta API
-                or upload a CSV file.
+                Select a date range and load BTCUSD 5-minute
+                candles from Delta API or upload a CSV file.
 
             </p>
 
@@ -321,16 +494,18 @@
 
 
         <!-- =====================================================
-             STRATEGY DESCRIPTION
+             BUY STRATEGY
         ====================================================== -->
 
         <section class="panel">
 
             <h2>
-                Current Strategy
+                BUY Strategy
             </h2>
 
+
             <div class="strategy-box">
+
 
                 <div class="strategy-item">
 
@@ -443,10 +618,165 @@
                     </strong>
 
                     <span>
-                        Custom Risk/Reward
+                        Entry + Risk × RR
                     </span>
 
                 </div>
+
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================================
+             SELL STRATEGY
+        ====================================================== -->
+
+        <section class="panel">
+
+            <h2>
+                SELL Strategy
+            </h2>
+
+
+            <div class="strategy-box">
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        15M MACD
+                    </strong>
+
+                    <span>
+                        MACD Line &lt; Signal Line
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        5M MACD
+                    </strong>
+
+                    <span>
+                        MACD Line &lt; Signal Line
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        Setup Candle
+                    </strong>
+
+                    <span>
+                        Red Candle
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        EMA Condition
+                    </strong>
+
+                    <span>
+                        Low &lt; 9 EMA Low
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        EMA Touch
+                    </strong>
+
+                    <span>
+                        High ≥ 9 EMA Low
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        Entry
+                    </strong>
+
+                    <span>
+                        Setup Candle Low Break
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        Entry Window
+                    </strong>
+
+                    <span>
+                        Next 2 Candles
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        Stop Loss
+                    </strong>
+
+                    <span>
+                        Setup Candle High
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        Take Profit
+                    </strong>
+
+                    <span>
+                        Entry − Risk × RR
+                    </span>
+
+                </div>
+
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================================
+             GENERAL TRADE RULE
+        ====================================================== -->
+
+        <section class="panel">
+
+            <h2>
+                Trade Management
+            </h2>
+
+
+            <div class="strategy-box">
 
 
                 <div class="strategy-item">
@@ -456,7 +786,59 @@
                     </strong>
 
                     <span>
-                        No new trade until SL/TP
+                        No new trade until current trade reaches SL or TP
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        Risk / Trade
+                    </strong>
+
+                    <span>
+                        Configurable percentage of capital
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        Risk / Reward
+                    </strong>
+
+                    <span>
+                        Configurable
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        Leverage
+                    </strong>
+
+                    <span>
+                        Configurable up to 200×
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        Timeframe
+                    </strong>
+
+                    <span>
+                        5-Minute Entries + 15-Minute MACD Confirmation
                     </span>
 
                 </div>
@@ -485,7 +867,9 @@
         <section class="charts">
 
 
-            <!-- Equity -->
+            <!-- =================================================
+                 EQUITY CURVE
+            ================================================== -->
 
             <div class="panel">
 
@@ -500,7 +884,9 @@
             </div>
 
 
-            <!-- Drawdown -->
+            <!-- =================================================
+                 DRAWDOWN
+            ================================================== -->
 
             <div class="panel">
 
@@ -527,6 +913,7 @@
                 Trades
             </h2>
 
+
             <div class="table">
 
                 <table>
@@ -537,6 +924,10 @@
 
                             <th>
                                 #
+                            </th>
+
+                            <th>
+                                Side
                             </th>
 
                             <th>
@@ -597,6 +988,7 @@
                 Backtest Log & Strategy Debug
             </h2>
 
+
             <pre id="log"></pre>
 
         </section>
@@ -605,13 +997,79 @@
 
 
     <!-- =====================================================
+         BUY / SELL TOGGLE SCRIPT
+    ====================================================== -->
+
+    <script>
+
+        document.addEventListener(
+            "DOMContentLoaded",
+            () => {
+
+                const buyToggle =
+                    document.getElementById(
+                        "enableBuy"
+                    );
+
+                const sellToggle =
+                    document.getElementById(
+                        "enableSell"
+                    );
+
+                const buyStatus =
+                    document.getElementById(
+                        "buyStatus"
+                    );
+
+                const sellStatus =
+                    document.getElementById(
+                        "sellStatus"
+                    );
+
+
+                function updateStrategyStatus() {
+
+                    buyStatus.textContent =
+                        buyToggle.checked
+                            ? "ON"
+                            : "OFF";
+
+                    sellStatus.textContent =
+                        sellToggle.checked
+                            ? "ON"
+                            : "OFF";
+
+                }
+
+
+                buyToggle.addEventListener(
+                    "change",
+                    updateStrategyStatus
+                );
+
+
+                sellToggle.addEventListener(
+                    "change",
+                    updateStrategyStatus
+                );
+
+
+                updateStrategyStatus();
+
+            }
+        );
+
+    </script>
+
+
+    <!-- =====================================================
          APPLICATION JAVASCRIPT
     ====================================================== -->
 
     <script
         type="module"
-        src="./js/app.js"
-    ></script>
+        src="./js/app.js">
+    </script>
 
 </body>
 

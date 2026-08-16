@@ -1,1 +1,186 @@
-export function ema(values,period){const out=Array(values.length).fill(null);let prev=null,sum=0,count=0,a=2/(period+1);for(let i=0;i<values.length;i++){let v=Number(values[i]);if(!Number.isFinite(v))continue;if(count<period){sum+=v;count++;if(count===period){prev=sum/period;out[i]=prev}}else{prev=(v-prev)*a+prev;out[i]=prev}}return out}export function emaHigh(c,p=9){return ema(c.map(x=>x.high),p)}
+// ============================================================
+// EMA INDICATOR
+// ============================================================
+
+export function ema(values, period) {
+
+    // Validate period
+    period = Number(period);
+
+    if (
+        !Number.isFinite(period) ||
+        period <= 0
+    ) {
+        return Array(values.length).fill(null);
+    }
+
+    period = Math.floor(period);
+
+    // Output array
+    const out =
+        Array(values.length).fill(null);
+
+    // EMA multiplier
+    const multiplier =
+        2 / (period + 1);
+
+    let previousEMA = null;
+
+    let sum = 0;
+
+    let count = 0;
+
+
+    // =========================================================
+    // CALCULATE EMA
+    // =========================================================
+
+    for (
+        let i = 0;
+        i < values.length;
+        i++
+    ) {
+
+        const value =
+            Number(values[i]);
+
+
+        // -----------------------------------------------------
+        // Ignore invalid values
+        // -----------------------------------------------------
+
+        if (
+            !Number.isFinite(value)
+        ) {
+            continue;
+        }
+
+
+        // -----------------------------------------------------
+        // First EMA value is based on SMA
+        // -----------------------------------------------------
+
+        if (
+            count < period
+        ) {
+
+            sum += value;
+
+            count++;
+
+
+            if (
+                count === period
+            ) {
+
+                previousEMA =
+                    sum / period;
+
+                out[i] =
+                    previousEMA;
+            }
+
+            continue;
+        }
+
+
+        // -----------------------------------------------------
+        // Normal EMA calculation
+        //
+        // EMA =
+        // (Price - Previous EMA) × Multiplier
+        // + Previous EMA
+        // -----------------------------------------------------
+
+        previousEMA =
+            (
+                value -
+                previousEMA
+            ) *
+            multiplier +
+            previousEMA;
+
+
+        out[i] =
+            previousEMA;
+    }
+
+
+    return out;
+}
+
+
+// ============================================================
+// EMA HIGH
+// ============================================================
+//
+// BUY strategy uses:
+//
+// High > EMA High
+//
+// Low <= EMA High
+//
+// ============================================================
+
+export function emaHigh(
+    candles,
+    period = 9
+) {
+
+    if (
+        !Array.isArray(candles)
+    ) {
+        return [];
+    }
+
+
+    const highs =
+        candles.map(
+            candle =>
+                Number(candle.high)
+        );
+
+
+    return ema(
+        highs,
+        period
+    );
+}
+
+
+// ============================================================
+// EMA LOW
+// ============================================================
+//
+// SELL strategy uses:
+//
+// Low < EMA Low
+//
+// High >= EMA Low
+//
+// ============================================================
+
+export function emaLow(
+    candles,
+    period = 9
+) {
+
+    if (
+        !Array.isArray(candles)
+    ) {
+        return [];
+    }
+
+
+    const lows =
+        candles.map(
+            candle =>
+                Number(candle.low)
+        );
+
+
+    return ema(
+        lows,
+        period
+    );
+}

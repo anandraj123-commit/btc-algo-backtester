@@ -1,90 +1,331 @@
-import { emaHigh } from "../indicators/ema.js";
+
+import { emaHigh, emaLow } from "../indicators/ema.js";
 import { macd } from "../indicators/macd.js";
 import { to15 } from "./dataProcessor.js";
 
+
+// ============================================================
+// BACKTESTER
+// ============================================================
+//
+// IMPORTANT:
+// Indicators are calculated on ALL supplied candles first.
+//
+// This gives EMA and MACD historical warm-up data.
+//
+// Only AFTER indicators are calculated do we filter candles
+// between settings.start and settings.end for trading.
+//
+// BUY and SELL strategies can independently be enabled/disabled.
+//
+// Leverage is used for position sizing only.
+// Risk is still controlled by:
+//     Capital × Risk %
+//
+// Therefore:
+//     1% risk with 200× leverage
+// does NOT mean risking 200% of capital.
+//
+// ============================================================
+
+
 export function backtest(candles, settings) {
+
     // =========================================================
-    // 1. FILTER 5-MINUTE DATA
+    // 1. VALIDATE INPUT
     // =========================================================
 
-    const five = candles
-        .filter(
-            (c) =>
-                c.time >= settings.start &&
-                c.time <= settings.end
-        )
-        .sort((a, b) => a.time - b.time);
+    if (
+        !Array.isArray(candles) ||
+        candles.length === 0
+    ) {
 
-    if (five.length === 0) {
         return {
             trades: [],
             candles: [],
             debug: {
+                totalHistorical: 0,
                 total5m: 0,
+
+                buyEnabled:
+                    settings?.enableBuy !== false,
+
+                sellEnabled:
+                    settings?.enableSell !== false,
+
+                leverage:
+                    Number(settings?.leverage) || 1,
+
                 macd5Above: 0,
                 macd15Above: 0,
                 bothMACDAbove: 0,
+
                 green: 0,
                 highAboveEMA: 0,
                 lowTouchesEMA: 0,
-                validSetups: 0,
-                breakout1: 0,
-                breakout2: 0,
+                validBuySetups: 0,
+
+                buyBreakout1: 0,
+                buyBreakout2: 0,
+
+                macd5Below: 0,
+                macd15Below: 0,
+                bothMACDBelow: 0,
+
+                red: 0,
+                lowBelowEMA: 0,
+                highTouchesEMA: 0,
+                validSellSetups: 0,
+
+                sellBreakdown1: 0,
+                sellBreakdown2: 0,
+
                 cancelled: 0
             }
         };
     }
 
-    // =========================================================
-    // 2. CREATE 15-MINUTE CANDLES
-    // =========================================================
-
-    const fifteen = to15(candles);
 
     // =========================================================
-    // 3. CALCULATE MACD
+    // 2. STRATEGY SWITCHES
+    // =========================================================
     //
-    // MACD:
-    // Fast = 12
-    // Slow = 26
-    // Signal = 9
+    // Default:
+    //
+    // BUY  = ON
+    // SELL = ON
+    //
+    // This keeps existing behaviour if app.js has not yet
+    // supplied the new settings.
+    //
     // =========================================================
 
-    const fiveMACD = macd(
-        five,
-        settings.fast,
-        settings.slow,
-        settings.signal
-    );
+    const enableBuy =
+    settings?.enableBuy === true;
 
-    const fifteenMACD = macd(
-        fifteen,
-        settings.fast,
-        settings.slow,
-        settings.signal
-    );
+const enableSell =
+    settings?.enableSell === true;
+
 
     // =========================================================
-    // 4. CALCULATE 9 EMA HIGH
+    // 3. LEVERAGE
     // =========================================================
 
-    const emaHighValues = emaHigh(
-        five,
-        settings.ema
-    );
+    let leverage =
+        Number(settings?.leverage);
 
-    // =========================================================
-    // 5. MAP 15-MINUTE CANDLES BY TIME
-    // =========================================================
 
-    const fifteenMap = new Map();
+    if (
+        !Number.isFinite(leverage) ||
+        leverage <= 0
+    ) {
 
-    for (const candle of fifteenMACD) {
-        fifteenMap.set(candle.time, candle);
+        leverage = 1;
     }
 
+
     // =========================================================
-    // 6. STATE
+    // 4. SORT COMPLETE DATASET
+    // =========================================================
+    //
+    // DO NOT FILTER by start/end here.
+    //
+    // Historical data is required for:
+    //
+    // EMA warm-up
+    // MACD warm-up
+    // 15M MACD warm-up
+    //
+    // =========================================================
+
+    const allFive =
+        [...candles]
+            .filter(
+                candle =>
+                    Number.isFinite(
+                        Number(candle.time)
+                    )
+            )
+            .sort(
+                (a, b) =>
+                    a.time - b.time
+            );
+
+
+    // =========================================================
+    // 5. CREATE 15-MINUTE CANDLES FROM ALL DATA
+    // =========================================================
+
+    const allFifteen =
+        to15(allFive);
+
+
+    // =========================================================
+    // 6. CALCULATE 5-MINUTE MACD
+    // =========================================================
+
+    const allFiveMACD =
+        macd(
+            allFive,
+            settings.fast,
+            settings.slow,
+            settings.signal
+        );
+
+
+    // =========================================================
+    // 7. CALCULATE 15-MINUTE MACD
+    // =========================================================
+
+    const allFifteenMACD =
+        macd(
+            allFifteen,
+            settings.fast,
+            settings.slow,
+            settings.signal
+        );
+
+
+    // =========================================================
+    // 8. CALCULATE EMA HIGH / LOW
+    // =========================================================
+
+    const allEMAHigh =
+        emaHigh(
+            allFive,
+            settings.ema
+        );
+
+
+    const allEMALow =
+        emaLow(
+            allFive,
+            settings.ema
+        );
+
+
+    // =========================================================
+    // 9. ATTACH EMA VALUES TO 5M MACD DATA
+    // =========================================================
+
+    const calculatedFive =
+        allFiveMACD.map(
+            (candle, i) => {
+
+                return {
+
+                    ...candle,
+
+                    emaHigh:
+                        allEMAHigh[i] ?? null,
+
+                    emaLow:
+                        allEMALow[i] ?? null
+                };
+            }
+        );
+
+
+    // =========================================================
+    // 10. CREATE 15M MACD MAP
+    // =========================================================
+
+    const fifteenMap =
+        new Map();
+
+
+    for (
+        const candle
+        of allFifteenMACD
+    ) {
+
+        fifteenMap.set(
+            candle.time,
+            candle
+        );
+    }
+
+
+    // =========================================================
+    // 11. FILTER ONLY BACKTEST PERIOD
+    // =========================================================
+    //
+    // IMPORTANT:
+    //
+    // Indicators were already calculated using ALL historical
+    // candles.
+    //
+    // Only trading is restricted to start/end.
+    //
+    // =========================================================
+
+    const five =
+        calculatedFive.filter(
+            candle =>
+                candle.time >= settings.start &&
+                candle.time <= settings.end
+        );
+
+
+    // =========================================================
+    // 12. EMPTY RESULT
+    // =========================================================
+
+    if (five.length === 0) {
+
+        return {
+
+            trades: [],
+
+            candles: [],
+
+            debug: {
+
+                totalHistorical:
+                    allFive.length,
+
+                total5m: 0,
+
+                buyEnabled:
+                    enableBuy,
+
+                sellEnabled:
+                    enableSell,
+
+                leverage,
+
+                macd5Above: 0,
+                macd15Above: 0,
+                bothMACDAbove: 0,
+
+                green: 0,
+                highAboveEMA: 0,
+                lowTouchesEMA: 0,
+                validBuySetups: 0,
+
+                buyBreakout1: 0,
+                buyBreakout2: 0,
+
+                macd5Below: 0,
+                macd15Below: 0,
+                bothMACDBelow: 0,
+
+                red: 0,
+                lowBelowEMA: 0,
+                highTouchesEMA: 0,
+                validSellSetups: 0,
+
+                sellBreakdown1: 0,
+                sellBreakdown2: 0,
+
+                cancelled: 0
+            }
+        };
+    }
+
+
+    // =========================================================
+    // 13. STATE
     // =========================================================
 
     let pendingSetup = null;
@@ -93,12 +334,31 @@ export function backtest(candles, settings) {
 
     const trades = [];
 
+
     // =========================================================
-    // 7. DEBUG INFORMATION
+    // 14. DEBUG
     // =========================================================
 
     const debug = {
-        total5m: 0,
+
+        totalHistorical:
+            allFive.length,
+
+        total5m:
+            five.length,
+
+        buyEnabled:
+            enableBuy,
+
+        sellEnabled:
+            enableSell,
+
+        leverage,
+
+
+        // -----------------------------------------------------
+        // BUY
+        // -----------------------------------------------------
 
         macd5Above: 0,
 
@@ -112,418 +372,1031 @@ export function backtest(candles, settings) {
 
         lowTouchesEMA: 0,
 
-        validSetups: 0,
+        validBuySetups: 0,
 
-        breakout1: 0,
+        buyBreakout1: 0,
 
-        breakout2: 0,
+        buyBreakout2: 0,
+
+
+        // -----------------------------------------------------
+        // SELL
+        // -----------------------------------------------------
+
+        macd5Below: 0,
+
+        macd15Below: 0,
+
+        bothMACDBelow: 0,
+
+        red: 0,
+
+        lowBelowEMA: 0,
+
+        highTouchesEMA: 0,
+
+        validSellSetups: 0,
+
+        sellBreakdown1: 0,
+
+        sellBreakdown2: 0,
+
+
+        // -----------------------------------------------------
+        // GENERAL
+        // -----------------------------------------------------
 
         cancelled: 0
     };
 
+
     // =========================================================
-    // 8. PROCESS EACH 5-MINUTE CANDLE
+    // 15. PROCESS EACH 5M CANDLE
     // =========================================================
 
-    for (let i = 0; i < fiveMACD.length; i++) {
+    for (
+        let i = 0;
+        i < five.length;
+        i++
+    ) {
 
-        const current5 = fiveMACD[i];
+        const candle =
+            five[i];
 
-        const candle = {
-            ...current5,
-            emaHigh: emaHighValues[i]
-        };
-
-        debug.total5m++;
 
         // =====================================================
-        // 9. FIND PREVIOUS COMPLETED 15-MINUTE CANDLE
+        // 16. FIND PREVIOUS COMPLETED 15M CANDLE
         // =====================================================
-
-        /*
-            Example:
-
-            10:00 - 10:15
-            15-minute candle
-
-            10:15
-            5-minute candle
-
-            At 10:15 we are allowed to use
-            the completed 10:00-10:15 candle.
-        */
 
         const current15Start =
-            Math.floor(candle.time / 900) * 900;
+            Math.floor(
+                candle.time / 900
+            ) * 900;
+
 
         const previous15Time =
             current15Start - 900;
 
+
         const previous15 =
-            fifteenMap.get(previous15Time);
+            fifteenMap.get(
+                previous15Time
+            );
+
 
         if (!previous15) {
+
             continue;
         }
 
+
         // =====================================================
-        // 10. 5-MINUTE MACD CONDITION
-        //
-        // MACD LINE > SIGNAL LINE
+        // 17. 5M MACD
         // =====================================================
 
         const macd5Above =
             candle.macd !== null &&
+            candle.macd !== undefined &&
             candle.signal !== null &&
+            candle.signal !== undefined &&
             candle.macd > candle.signal;
 
+
+        const macd5Below =
+            candle.macd !== null &&
+            candle.macd !== undefined &&
+            candle.signal !== null &&
+            candle.signal !== undefined &&
+            candle.macd < candle.signal;
+
+
         if (macd5Above) {
+
             debug.macd5Above++;
         }
 
+
+        if (macd5Below) {
+
+            debug.macd5Below++;
+        }
+
+
         // =====================================================
-        // 11. 15-MINUTE MACD CONDITION
-        //
-        // MACD LINE > SIGNAL LINE
+        // 18. 15M MACD
         // =====================================================
 
         const macd15Above =
             previous15.macd !== null &&
+            previous15.macd !== undefined &&
             previous15.signal !== null &&
+            previous15.signal !== undefined &&
             previous15.macd > previous15.signal;
 
+
+        const macd15Below =
+            previous15.macd !== null &&
+            previous15.macd !== undefined &&
+            previous15.signal !== null &&
+            previous15.signal !== undefined &&
+            previous15.macd < previous15.signal;
+
+
         if (macd15Above) {
+
             debug.macd15Above++;
         }
 
+
+        if (macd15Below) {
+
+            debug.macd15Below++;
+        }
+
+
         // =====================================================
-        // 12. BOTH MACD CONDITIONS
+        // 19. BOTH MACD CONDITIONS
         // =====================================================
 
         const bothMACDAbove =
             macd5Above &&
             macd15Above;
 
+
+        const bothMACDBelow =
+            macd5Below &&
+            macd15Below;
+
+
         if (bothMACDAbove) {
+
             debug.bothMACDAbove++;
         }
 
+
+        if (bothMACDBelow) {
+
+            debug.bothMACDBelow++;
+        }
+
+
         // =====================================================
-        // 13. MANAGE ACTIVE TRADE FIRST
+        // 20. MANAGE ACTIVE TRADE FIRST
         // =====================================================
 
         if (activeTrade) {
 
-            const hitSL =
-                candle.low <= activeTrade.sl;
 
-            const hitTP =
-                candle.high >= activeTrade.tp;
-
-            // -------------------------------------------------
-            // BOTH SL AND TP HIT IN SAME CANDLE
-            //
-            // We use conservative assumption:
-            // SL is hit first.
-            // -------------------------------------------------
-
-            if (hitSL && hitTP) {
-
-                trades.push({
-                    ...activeTrade,
-
-                    exitTime: candle.time,
-
-                    exitPrice: activeTrade.sl,
-
-                    result: "SL",
-
-                    r: -1
-                });
-
-                activeTrade = null;
-
-                continue;
-            }
-
-            // -------------------------------------------------
-            // STOP LOSS
-            // -------------------------------------------------
-
-            if (hitSL) {
-
-                trades.push({
-                    ...activeTrade,
-
-                    exitTime: candle.time,
-
-                    exitPrice: activeTrade.sl,
-
-                    result: "SL",
-
-                    r: -1
-                });
-
-                activeTrade = null;
-
-                continue;
-            }
-
-            // -------------------------------------------------
-            // TAKE PROFIT
-            // -------------------------------------------------
-
-            if (hitTP) {
-
-                trades.push({
-                    ...activeTrade,
-
-                    exitTime: candle.time,
-
-                    exitPrice: activeTrade.tp,
-
-                    result: "TP",
-
-                    r: settings.rr
-                });
-
-                activeTrade = null;
-
-                continue;
-            }
-
-            // -------------------------------------------------
-            // TRADE IS STILL ACTIVE
-            //
-            // IMPORTANT:
-            // Do NOT look for a new setup.
-            // -------------------------------------------------
-
-            continue;
-        }
-
-        // =====================================================
-        // 14. CHECK PENDING SETUP
-        //
-        // We are allowed only TWO candles:
-        //
-        // Candle 1
-        // Candle 2
-        // =====================================================
-
-        if (pendingSetup) {
-
-            // -------------------------------------------------
-            // CHECK BREAKOUT
-            // -------------------------------------------------
+            // =================================================
+            // BUY
+            // =================================================
 
             if (
-                candle.high >=
-                pendingSetup.setupHigh
+                activeTrade.side === "BUY"
             ) {
 
-                const entry =
-                    pendingSetup.setupHigh;
+                const hitSL =
+                    candle.low <=
+                    activeTrade.sl;
 
-                const sl =
-                    pendingSetup.setupLow;
 
-                const risk =
-                    entry - sl;
+                const hitTP =
+                    candle.high >=
+                    activeTrade.tp;
 
-                // Safety check
-                if (risk > 0) {
 
-                    const tp =
-                        entry +
-                        risk * settings.rr;
+                // ------------------------------------------------
+                // BOTH SL AND TP HIT
+                //
+                // Conservative assumption:
+                // SL happened first.
+                // ------------------------------------------------
 
-                    activeTrade = {
+                if (
+                    hitSL &&
+                    hitTP
+                ) {
 
-                        setupTime:
-                            pendingSetup.setupTime,
+                    trades.push({
 
-                        setupHigh:
-                            pendingSetup.setupHigh,
+                        ...activeTrade,
 
-                        setupLow:
-                            pendingSetup.setupLow,
-
-                        entryTime:
+                        exitTime:
                             candle.time,
 
-                        entry,
+                        exitPrice:
+                            activeTrade.sl,
 
-                        sl,
+                        result:
+                            "SL",
 
-                        tp,
+                        r:
+                            -1
+                    });
 
-                        risk,
 
-                        breakoutCandle:
-                            pendingSetup.candleNumber
-                    };
+                    activeTrade =
+                        null;
 
-                    // -----------------------------------------
-                    // CANDLE 1 BREAKOUT
-                    // -----------------------------------------
-
-                    if (
-                        pendingSetup.candleNumber === 1
-                    ) {
-
-                        debug.breakout1++;
-                    }
-
-                    // -----------------------------------------
-                    // CANDLE 2 BREAKOUT
-                    // -----------------------------------------
-
-                    if (
-                        pendingSetup.candleNumber === 2
-                    ) {
-
-                        debug.breakout2++;
-                    }
-
-                    pendingSetup = null;
 
                     continue;
                 }
 
-                // Invalid setup where SL >= entry
-                pendingSetup = null;
 
-                continue;
+                // ------------------------------------------------
+                // SL
+                // ------------------------------------------------
+
+                if (hitSL) {
+
+                    trades.push({
+
+                        ...activeTrade,
+
+                        exitTime:
+                            candle.time,
+
+                        exitPrice:
+                            activeTrade.sl,
+
+                        result:
+                            "SL",
+
+                        r:
+                            -1
+                    });
+
+
+                    activeTrade =
+                        null;
+
+
+                    continue;
+                }
+
+
+                // ------------------------------------------------
+                // TP
+                // ------------------------------------------------
+
+                if (hitTP) {
+
+                    trades.push({
+
+                        ...activeTrade,
+
+                        exitTime:
+                            candle.time,
+
+                        exitPrice:
+                            activeTrade.tp,
+
+                        result:
+                            "TP",
+
+                        r:
+                            Number(settings.rr)
+                    });
+
+
+                    activeTrade =
+                        null;
+
+
+                    continue;
+                }
             }
 
-            // -------------------------------------------------
-            // MOVE FROM CANDLE 1 TO CANDLE 2
-            // -------------------------------------------------
+
+            // =================================================
+            // SELL
+            // =================================================
 
             if (
-                pendingSetup.candleNumber === 1
+                activeTrade.side === "SELL"
             ) {
 
-                pendingSetup.candleNumber = 2;
+                const hitSL =
+                    candle.high >=
+                    activeTrade.sl;
+
+
+                const hitTP =
+                    candle.low <=
+                    activeTrade.tp;
+
+
+                // ------------------------------------------------
+                // BOTH SL AND TP HIT
+                // ------------------------------------------------
+
+                if (
+                    hitSL &&
+                    hitTP
+                ) {
+
+                    trades.push({
+
+                        ...activeTrade,
+
+                        exitTime:
+                            candle.time,
+
+                        exitPrice:
+                            activeTrade.sl,
+
+                        result:
+                            "SL",
+
+                        r:
+                            -1
+                    });
+
+
+                    activeTrade =
+                        null;
+
+
+                    continue;
+                }
+
+
+                // ------------------------------------------------
+                // SL
+                // ------------------------------------------------
+
+                if (hitSL) {
+
+                    trades.push({
+
+                        ...activeTrade,
+
+                        exitTime:
+                            candle.time,
+
+                        exitPrice:
+                            activeTrade.sl,
+
+                        result:
+                            "SL",
+
+                        r:
+                            -1
+                    });
+
+
+                    activeTrade =
+                        null;
+
+
+                    continue;
+                }
+
+
+                // ------------------------------------------------
+                // TP
+                // ------------------------------------------------
+
+                if (hitTP) {
+
+                    trades.push({
+
+                        ...activeTrade,
+
+                        exitTime:
+                            candle.time,
+
+                        exitPrice:
+                            activeTrade.tp,
+
+                        result:
+                            "TP",
+
+                        r:
+                            Number(settings.rr)
+                    });
+
+
+                    activeTrade =
+                        null;
+
+
+                    continue;
+                }
+            }
+
+
+            // -------------------------------------------------
+            // Trade remains active.
+            //
+            // No new setup is allowed.
+            // -------------------------------------------------
+
+            continue;
+        }
+
+
+        // =====================================================
+        // 21. CHECK PENDING SETUP
+        // =====================================================
+
+        if (pendingSetup) {
+
+
+            // =================================================
+            // BUY PENDING SETUP
+            // =================================================
+
+            if (
+                pendingSetup.side === "BUY"
+            ) {
+
+                const breakout =
+                    candle.high >=
+                    pendingSetup.setupHigh;
+
+
+                if (breakout) {
+
+                    const entry =
+                        pendingSetup.setupHigh;
+
+
+                    const sl =
+                        pendingSetup.setupLow;
+
+
+                    const risk =
+                        entry - sl;
+
+
+                    if (risk > 0) {
+
+                        const rr =
+                            Number(settings.rr);
+
+
+                        const tp =
+                            entry +
+                            risk * rr;
+
+
+                        // =================================================
+                        // RISK-BASED POSITION SIZE
+                        // =================================================
+                        //
+                        // Example:
+                        //
+                        // Capital = ₹2000
+                        // Risk = 1%
+                        //
+                        // Maximum risk = ₹20
+                        //
+                        // If price risk = $100
+                        //
+                        // Position size = $20 / $100
+                        //
+                        // Leverage determines required margin:
+                        //
+                        // Margin = Notional / Leverage
+                        //
+                        // =================================================
+
+                        const capital =
+                            Number(settings.capital);
+
+
+                        const riskPercent =
+                            Number(settings.risk);
+
+
+                        const riskAmount =
+                            capital *
+                            (
+                                riskPercent / 100
+                            );
+
+
+                        const positionSize =
+                            riskAmount /
+                            risk;
+
+
+                        const notional =
+                            positionSize *
+                            entry;
+
+
+                        const margin =
+                            notional /
+                            leverage;
+
+
+                        activeTrade = {
+
+                            side:
+                                "BUY",
+
+                            setupTime:
+                                pendingSetup.setupTime,
+
+                            setupHigh:
+                                pendingSetup.setupHigh,
+
+                            setupLow:
+                                pendingSetup.setupLow,
+
+                            setupEMAHigh:
+                                pendingSetup.setupEMAHigh,
+
+                            setupEMALow:
+                                pendingSetup.setupEMALow,
+
+                            setupMACD5:
+                                pendingSetup.setupMACD5,
+
+                            setupSignal5:
+                                pendingSetup.setupSignal5,
+
+                            setupMACD15:
+                                pendingSetup.setupMACD15,
+
+                            setupSignal15:
+                                pendingSetup.setupSignal15,
+
+                            entryTime:
+                                candle.time,
+
+                            entry,
+
+                            sl,
+
+                            tp,
+
+                            risk,
+
+                            rr,
+
+                            leverage,
+
+                            riskAmount,
+
+                            positionSize,
+
+                            notional,
+
+                            margin,
+
+                            breakoutCandle:
+                                pendingSetup.candleNumber
+                        };
+
+
+                        if (
+                            pendingSetup.candleNumber ===
+                            1
+                        ) {
+
+                            debug.buyBreakout1++;
+                        }
+
+
+                        if (
+                            pendingSetup.candleNumber ===
+                            2
+                        ) {
+
+                            debug.buyBreakout2++;
+                        }
+
+
+                        pendingSetup =
+                            null;
+
+
+                        continue;
+                    }
+
+
+                    pendingSetup =
+                        null;
+
+
+                    continue;
+                }
+            }
+
+
+            // =================================================
+            // SELL PENDING SETUP
+            // =================================================
+
+            if (
+                pendingSetup.side === "SELL"
+            ) {
+
+                const breakdown =
+                    candle.low <=
+                    pendingSetup.setupLow;
+
+
+                if (breakdown) {
+
+                    const entry =
+                        pendingSetup.setupLow;
+
+
+                    const sl =
+                        pendingSetup.setupHigh;
+
+
+                    const risk =
+                        sl - entry;
+
+
+                    if (risk > 0) {
+
+                        const rr =
+                            Number(settings.rr);
+
+
+                        const tp =
+                            entry -
+                            risk * rr;
+
+
+                        // =================================================
+                        // RISK-BASED POSITION SIZE
+                        // =================================================
+
+                        const capital =
+                            Number(settings.capital);
+
+
+                        const riskPercent =
+                            Number(settings.risk);
+
+
+                        const riskAmount =
+                            capital *
+                            (
+                                riskPercent / 100
+                            );
+
+
+                        const positionSize =
+                            riskAmount /
+                            risk;
+
+
+                        const notional =
+                            positionSize *
+                            entry;
+
+
+                        const margin =
+                            notional /
+                            leverage;
+
+
+                        activeTrade = {
+
+                            side:
+                                "SELL",
+
+                            setupTime:
+                                pendingSetup.setupTime,
+
+                            setupHigh:
+                                pendingSetup.setupHigh,
+
+                            setupLow:
+                                pendingSetup.setupLow,
+
+                            setupEMAHigh:
+                                pendingSetup.setupEMAHigh,
+
+                            setupEMALow:
+                                pendingSetup.setupEMALow,
+
+                            setupMACD5:
+                                pendingSetup.setupMACD5,
+
+                            setupSignal5:
+                                pendingSetup.setupSignal5,
+
+                            setupMACD15:
+                                pendingSetup.setupMACD15,
+
+                            setupSignal15:
+                                pendingSetup.setupSignal15,
+
+                            entryTime:
+                                candle.time,
+
+                            entry,
+
+                            sl,
+
+                            tp,
+
+                            risk,
+
+                            rr,
+
+                            leverage,
+
+                            riskAmount,
+
+                            positionSize,
+
+                            notional,
+
+                            margin,
+
+                            breakdownCandle:
+                                pendingSetup.candleNumber
+                        };
+
+
+                        if (
+                            pendingSetup.candleNumber ===
+                            1
+                        ) {
+
+                            debug.sellBreakdown1++;
+                        }
+
+
+                        if (
+                            pendingSetup.candleNumber ===
+                            2
+                        ) {
+
+                            debug.sellBreakdown2++;
+                        }
+
+
+                        pendingSetup =
+                            null;
+
+
+                        continue;
+                    }
+
+
+                    pendingSetup =
+                        null;
+
+
+                    continue;
+                }
+            }
+
+
+            // =================================================
+            // MOVE CANDLE 1 → CANDLE 2
+            // =================================================
+
+            if (
+                pendingSetup &&
+                pendingSetup.candleNumber ===
+                1
+            ) {
+
+                pendingSetup.candleNumber =
+                    2;
+
 
                 continue;
             }
 
-            // -------------------------------------------------
+
+            // =================================================
             // CANDLE 2 FAILED
-            //
-            // CANCEL SETUP
-            // -------------------------------------------------
+            // =================================================
 
             if (
-                pendingSetup.candleNumber === 2
+                pendingSetup &&
+                pendingSetup.candleNumber ===
+                2
             ) {
 
                 debug.cancelled++;
 
-                pendingSetup = null;
+
+                pendingSetup =
+                    null;
             }
         }
 
+
         // =====================================================
-        // 15. FIND NEW SETUP
+        // 22. FIND NEW BUY / SELL SETUP
         // =====================================================
 
         if (!pendingSetup) {
 
-            // -------------------------------------------------
-            // MACD CONDITION
-            // -------------------------------------------------
-
-            if (!bothMACDAbove) {
-                continue;
-            }
-
-            // -------------------------------------------------
-            // GREEN CANDLE
-            // -------------------------------------------------
-
-            const isGreen =
-                candle.close >
-                candle.open;
-
-            if (!isGreen) {
-                continue;
-            }
-
-            debug.green++;
-
-            // -------------------------------------------------
-            // 9 EMA HIGH MUST EXIST
-            // -------------------------------------------------
-
+            // =====================================================
+            // BUY STRATEGY
+            // =====================================================
+        
             if (
-                candle.emaHigh === null ||
-                candle.emaHigh === undefined ||
-                !Number.isFinite(candle.emaHigh)
+                enableBuy === true &&
+                bothMACDAbove === true
             ) {
-                continue;
+        
+                const isGreen =
+                    candle.close >
+                    candle.open;
+        
+                if (isGreen) {
+        
+                    debug.green++;
+        
+                    const validEMAHigh =
+                        Number.isFinite(
+                            candle.emaHigh
+                        );
+        
+                    if (validEMAHigh) {
+        
+                        const highAboveEMA =
+                            candle.high >
+                            candle.emaHigh;
+        
+                        if (highAboveEMA) {
+        
+                            debug.highAboveEMA++;
+        
+                            const lowTouchesEMA =
+                                candle.low <=
+                                candle.emaHigh;
+        
+                            if (lowTouchesEMA) {
+        
+                                debug.lowTouchesEMA++;
+        
+                                debug.validBuySetups++;
+        
+                                pendingSetup = {
+        
+                                    side: "BUY",
+        
+                                    setupTime:
+                                        candle.time,
+        
+                                    setupHigh:
+                                        candle.high,
+        
+                                    setupLow:
+                                        candle.low,
+        
+                                    setupEMAHigh:
+                                        candle.emaHigh,
+        
+                                    setupEMALow:
+                                        candle.emaLow,
+        
+                                    setupMACD5:
+                                        candle.macd,
+        
+                                    setupSignal5:
+                                        candle.signal,
+        
+                                    setupMACD15:
+                                        previous15.macd,
+        
+                                    setupSignal15:
+                                        previous15.signal,
+        
+                                    candleNumber: 1
+                                };
+        
+                                console.log(
+                                    "******** BUY SETUP CREATED ********"
+                                );
+        
+                                console.log(
+                                    "BUY ENABLED:",
+                                    enableBuy
+                                );
+        
+                                console.log(
+                                    "SELL ENABLED:",
+                                    enableSell
+                                );
+        
+                                continue;
+                            }
+                        }
+                    }
+                }
             }
-
-            // -------------------------------------------------
-            // HIGH MUST BE ABOVE 9 EMA HIGH
-            // -------------------------------------------------
-
-            const highAboveEMA =
-                candle.high >
-                candle.emaHigh;
-
-            if (!highAboveEMA) {
-                continue;
+        
+        
+            // =====================================================
+            // SELL STRATEGY
+            // =====================================================
+        
+            if (
+                enableSell === true &&
+                bothMACDBelow === true
+            ) {
+        
+                const isRed =
+                    candle.close <
+                    candle.open;
+        
+                if (isRed) {
+        
+                    debug.red++;
+        
+                    const validEMALow =
+                        Number.isFinite(
+                            candle.emaLow
+                        );
+        
+                    if (validEMALow) {
+        
+                        const lowBelowEMA =
+                            candle.low <
+                            candle.emaLow;
+        
+                        if (lowBelowEMA) {
+        
+                            debug.lowBelowEMA++;
+        
+                            const highTouchesEMA =
+                                candle.high >=
+                                candle.emaLow;
+        
+                            if (highTouchesEMA) {
+        
+                                debug.highTouchesEMA++;
+        
+                                debug.validSellSetups++;
+        
+                                pendingSetup = {
+        
+                                    side: "SELL",
+        
+                                    setupTime:
+                                        candle.time,
+        
+                                    setupHigh:
+                                        candle.high,
+        
+                                    setupLow:
+                                        candle.low,
+        
+                                    setupEMAHigh:
+                                        candle.emaHigh,
+        
+                                    setupEMALow:
+                                        candle.emaLow,
+        
+                                    setupMACD5:
+                                        candle.macd,
+        
+                                    setupSignal5:
+                                        candle.signal,
+        
+                                    setupMACD15:
+                                        previous15.macd,
+        
+                                    setupSignal15:
+                                        previous15.signal,
+        
+                                    candleNumber: 1
+                                };
+        
+                                console.log(
+                                    "******** SELL SETUP CREATED ********"
+                                );
+        
+                                console.log(
+                                    "BUY ENABLED:",
+                                    enableBuy
+                                );
+        
+                                console.log(
+                                    "SELL ENABLED:",
+                                    enableSell
+                                );
+        
+                                continue;
+                            }
+                        }
+                    }
+                }
             }
-
-            debug.highAboveEMA++;
-
-            // -------------------------------------------------
-            // LOW MUST TOUCH OR GO BELOW EMA HIGH
-            // -------------------------------------------------
-
-            const lowTouchesEMA =
-                candle.low <=
-                candle.emaHigh;
-
-            if (!lowTouchesEMA) {
-                continue;
-            }
-
-            debug.lowTouchesEMA++;
-
-            // =================================================
-            // VALID SETUP FOUND
-            // =================================================
-
-            debug.validSetups++;
-
-            // -------------------------------------------------
-            // Setup candle
-            // -------------------------------------------------
-
-            pendingSetup = {
-
-                setupTime:
-                    candle.time,
-
-                setupHigh:
-                    candle.high,
-
-                setupLow:
-                    candle.low,
-
-                candleNumber: 1
-            };
-
-            continue;
         }
     }
 
+
     // =========================================================
-    // 16. RETURN RESULT
+    // 23. RETURN
     // =========================================================
 
     return {
@@ -535,3 +1408,4 @@ export function backtest(candles, settings) {
         debug
     };
 }
+

@@ -1,3 +1,4 @@
+console.log("MY APP.JS STARTED");
 import { CONFIG } from "./config.js";
 import { fetchBatches } from "./delta/deltaClient.js";
 import { csv } from "./backtest/dataProcessor.js";
@@ -11,13 +12,12 @@ import { charts } from "./charts/charts.js";
 
 let data = [];
 
-let equityChartReady = false;
-
 // ============================================================
 // SHORTCUT
 // ============================================================
 
-const $ = (id) => document.getElementById(id);
+const $ = (id) =>
+    document.getElementById(id);
 
 // ============================================================
 // LOG
@@ -59,34 +59,48 @@ function setStatus(status) {
 
 function setDefaultDates() {
 
-    const now =
-        new Date();
+    const now = new Date();
 
-    // Default = last 7 days
-    const start =
-        new Date(
-            now.getTime() -
-            7 * 24 * 60 * 60 * 1000
-        );
+    const start = new Date(
+        now.getTime() -
+        7 * 24 * 60 * 60 * 1000
+    );
 
-    function formatDate(date) {
+    function formatDateTimeLocal(date) {
 
-        const local =
-            new Date(
-                date.getTime() -
-                date.getTimezoneOffset() * 60000
-            );
+        const year =
+            date.getFullYear();
 
-        return local
-            .toISOString()
-            .slice(0, 16);
+        const month =
+            String(date.getMonth() + 1)
+                .padStart(2, "0");
+
+        const day =
+            String(date.getDate())
+                .padStart(2, "0");
+
+        const hours =
+            String(date.getHours())
+                .padStart(2, "0");
+
+        const minutes =
+            String(date.getMinutes())
+                .padStart(2, "0");
+
+        return `${year}-${month}-${day}T${hours}:${minutes}`;
     }
 
-    $("start").value =
-        formatDate(start);
+    if ($("start")) {
 
-    $("end").value =
-        formatDate(now);
+        $("start").value =
+            formatDateTimeLocal(start);
+    }
+
+    if ($("end")) {
+
+        $("end").value =
+            formatDateTimeLocal(now);
+    }
 }
 
 // ============================================================
@@ -95,38 +109,95 @@ function setDefaultDates() {
 
 function initializeUI() {
 
+    // ========================================================
+    // DEFAULT DATES
+    // ========================================================
+
     setDefaultDates();
 
-    // Default settings
-    if (!$("symbol").value) {
+    // ========================================================
+    // SYMBOL
+    // ========================================================
+
+    if ($("symbol") && !$("symbol").value) {
+
         $("symbol").value =
             CONFIG.symbol;
     }
 
-    if (!$("fast").value) {
+    // ========================================================
+    // MACD FAST
+    // ========================================================
+
+    if ($("fast") && !$("fast").value) {
+
         $("fast").value =
             CONFIG.fast;
     }
 
-    if (!$("slow").value) {
+    // ========================================================
+    // MACD SLOW
+    // ========================================================
+
+    if ($("slow") && !$("slow").value) {
+
         $("slow").value =
             CONFIG.slow;
     }
 
-    if (!$("signal").value) {
+    // ========================================================
+    // MACD SIGNAL
+    // ========================================================
+
+    if ($("signal") && !$("signal").value) {
+
         $("signal").value =
             CONFIG.signal;
     }
 
-    if (!$("ema").value) {
+    // ========================================================
+    // EMA
+    // ========================================================
+
+    if ($("ema") && !$("ema").value) {
+
         $("ema").value =
             CONFIG.emaPeriod;
     }
 
-    // RR is fixed to 3 in the strategy
-    // unless we later add it to UI.
+    // ========================================================
+    // BUY STRATEGY DEFAULT
+    // ========================================================
+
+    if ($("buyStrategy")) {
+
+        $("buyStrategy").checked =
+            true;
+    }
+
+    // ========================================================
+    // SELL STRATEGY DEFAULT
+    // ========================================================
+
+    if ($("sellStrategy")) {
+
+        $("sellStrategy").checked =
+            true;
+    }
+
+    // ========================================================
+    // LEVERAGE DEFAULT
+    // ========================================================
+
+    if ($("leverage") && !$("leverage").value) {
+
+        $("leverage").value =
+            "200";
+    }
 
     updateDataSourceUI();
+
+    updateStrategyUI();
 }
 
 // ============================================================
@@ -136,7 +207,7 @@ function initializeUI() {
 function updateDataSourceUI() {
 
     const source =
-        $("source").value;
+        $("source")?.value;
 
     const chooseButton =
         $("choose");
@@ -147,11 +218,13 @@ function updateDataSourceUI() {
     if (source === "csv") {
 
         if (chooseButton) {
+
             chooseButton.style.display =
                 "inline-block";
         }
 
         if (fetchButton) {
+
             fetchButton.style.display =
                 "none";
         }
@@ -159,11 +232,13 @@ function updateDataSourceUI() {
     } else {
 
         if (chooseButton) {
+
             chooseButton.style.display =
                 "none";
         }
 
         if (fetchButton) {
+
             fetchButton.style.display =
                 "inline-block";
         }
@@ -171,20 +246,66 @@ function updateDataSourceUI() {
 }
 
 // ============================================================
+// STRATEGY UI
+// ============================================================
+
+function updateStrategyUI() {
+
+    const buyEnabled =
+        $("buyStrategy")
+            ? $("buyStrategy").checked
+            : true;
+
+    const sellEnabled =
+        $("sellStrategy")
+            ? $("sellStrategy").checked
+            : true;
+
+    log(
+        `BUY Strategy: ${
+            buyEnabled
+                ? "ON"
+                : "OFF"
+        }`
+    );
+
+    log(
+        `SELL Strategy: ${
+            sellEnabled
+                ? "ON"
+                : "OFF"
+        }`
+    );
+}
+
+// ============================================================
 // FORMAT NUMBER
 // ============================================================
 
-function formatNumber(value, decimals = 2) {
+function formatNumber(
+    value,
+    decimals = 2
+) {
 
-    if (!Number.isFinite(Number(value))) {
+    if (
+        !Number.isFinite(
+            Number(value)
+        )
+    ) {
         return "-";
     }
 
     return Number(value)
-        .toLocaleString("en-IN", {
-            minimumFractionDigits: decimals,
-            maximumFractionDigits: decimals
-        });
+        .toLocaleString(
+            "en-IN",
+            {
+                minimumFractionDigits:
+                    decimals,
+
+                maximumFractionDigits:
+                    decimals
+            }
+        );
 }
 
 // ============================================================
@@ -193,7 +314,10 @@ function formatNumber(value, decimals = 2) {
 
 function formatPrice(value) {
 
-    return formatNumber(value, 2);
+    return formatNumber(
+        value,
+        2
+    );
 }
 
 // ============================================================
@@ -202,32 +326,17 @@ function formatPrice(value) {
 
 function formatDateTime(timestamp) {
 
-    if (!timestamp) {
+    if (
+        timestamp === null ||
+        timestamp === undefined ||
+        timestamp === ""
+    ) {
         return "-";
     }
 
     return new Date(
         Number(timestamp) * 1000
     ).toLocaleString();
-}
-
-// ============================================================
-// CLEAR RESULTS
-// ============================================================
-
-function clearResults() {
-
-    if ($("metrics")) {
-        $("metrics").innerHTML = "";
-    }
-
-    if ($("trades")) {
-        $("trades").innerHTML = "";
-    }
-
-    if ($("log")) {
-        $("log").textContent = "";
-    }
 }
 
 // ============================================================
@@ -245,7 +354,9 @@ async function handleCSVFile(event) {
             return;
         }
 
-        setStatus("LOADING CSV");
+        setStatus(
+            "LOADING CSV"
+        );
 
         log(
             `Loading CSV: ${file.name}`
@@ -270,8 +381,11 @@ async function handleCSVFile(event) {
         const last =
             data[data.length - 1];
 
-        $("info").textContent =
-            `${data.length.toLocaleString()} 5m candles loaded from CSV`;
+        if ($("info")) {
+
+            $("info").textContent =
+                `${data.length.toLocaleString()} 5m candles loaded from CSV`;
+        }
 
         log(
             `Loaded ${data.length.toLocaleString()} candles`
@@ -285,17 +399,23 @@ async function handleCSVFile(event) {
             `Data end: ${formatDateTime(last.time)}`
         );
 
-        setStatus("DATA READY");
+        setStatus(
+            "DATA READY"
+        );
 
     } catch (error) {
 
-        setStatus("ERROR");
+        setStatus(
+            "ERROR"
+        );
 
         log(
             `CSV ERROR: ${error.message}`
         );
 
-        console.error(error);
+        console.error(
+            error
+        );
     }
 }
 
@@ -307,9 +427,13 @@ async function fetchDeltaData() {
 
     try {
 
-        setStatus("FETCHING");
+        setStatus(
+            "FETCHING"
+        );
 
-        log("Starting Delta historical data request...");
+        log(
+            "Starting Delta historical data request..."
+        );
 
         const symbol =
             $("symbol").value ||
@@ -326,8 +450,12 @@ async function fetchDeltaData() {
             );
 
         if (
-            Number.isNaN(startDate.getTime()) ||
-            Number.isNaN(endDate.getTime())
+            Number.isNaN(
+                startDate.getTime()
+            ) ||
+            Number.isNaN(
+                endDate.getTime()
+            )
         ) {
 
             throw new Error(
@@ -346,12 +474,14 @@ async function fetchDeltaData() {
 
         const start =
             Math.floor(
-                startDate.getTime() / 1000
+                startDate.getTime() /
+                1000
             );
 
         const end =
             Math.floor(
-                endDate.getTime() / 1000
+                endDate.getTime() /
+                1000
             );
 
         log(
@@ -384,11 +514,16 @@ async function fetchDeltaData() {
             );
         }
 
-        // Remove duplicates
+        // ====================================================
+        // REMOVE DUPLICATES
+        // ====================================================
+
         const unique =
             new Map();
 
-        for (const candle of data) {
+        for (
+            const candle of data
+        ) {
 
             unique.set(
                 candle.time,
@@ -409,8 +544,11 @@ async function fetchDeltaData() {
         const last =
             data[data.length - 1];
 
-        $("info").textContent =
-            `${data.length.toLocaleString()} 5m candles loaded from Delta`;
+        if ($("info")) {
+
+            $("info").textContent =
+                `${data.length.toLocaleString()} 5m candles loaded from Delta`;
+        }
 
         log(
             `Successfully loaded ${data.length.toLocaleString()} candles`
@@ -424,17 +562,23 @@ async function fetchDeltaData() {
             `Actual data end: ${formatDateTime(last.time)}`
         );
 
-        setStatus("DATA READY");
+        setStatus(
+            "DATA READY"
+        );
 
     } catch (error) {
 
-        setStatus("ERROR");
+        setStatus(
+            "ERROR"
+        );
 
         log(
             `DELTA ERROR: ${error.message}`
         );
 
-        console.error(error);
+        console.error(
+            error
+        );
     }
 }
 
@@ -444,61 +588,236 @@ async function fetchDeltaData() {
 
 function getSettings() {
 
+    // ========================================================
+    // DATE RANGE
+    // ========================================================
+
+    const startElement = $("start");
+    const endElement = $("end");
+
     const start =
-        Math.floor(
-            new Date(
-                $("start").value
-            ).getTime() / 1000
-        );
+        startElement
+            ? Math.floor(
+                new Date(
+                    startElement.value
+                ).getTime() / 1000
+            )
+            : 0;
 
     const end =
-        Math.floor(
-            new Date(
-                $("end").value
-            ).getTime() / 1000
-        );
+        endElement
+            ? Math.floor(
+                new Date(
+                    endElement.value
+                ).getTime() / 1000
+            )
+            : 0;
 
-    return {
+
+    // ========================================================
+    // BUY / SELL STRATEGY
+    // ========================================================
+
+    const buyElement =
+        $("enableBuy");
+
+    const sellElement =
+        $("enableSell");
+
+
+    const enableBuy =
+        buyElement
+            ? buyElement.checked === true
+            : false;
+
+    const enableSell =
+        sellElement
+            ? sellElement.checked === true
+            : false;
+
+
+    // ========================================================
+    // CAPITAL
+    // ========================================================
+
+    const capitalElement =
+        $("capital");
+
+    const capital =
+        capitalElement
+            ? Number(
+                capitalElement.value
+            )
+            : 0;
+
+
+    // ========================================================
+    // RISK
+    // ========================================================
+
+    const riskElement =
+        $("risk");
+
+    const risk =
+        riskElement
+            ? Number(
+                riskElement.value
+            )
+            : 0;
+
+
+    // ========================================================
+    // LEVERAGE
+    // ========================================================
+
+    const leverageElement =
+        $("leverage");
+
+    const leverage =
+        leverageElement
+            ? Number(
+                leverageElement.value
+            )
+            : 1;
+
+
+    // ========================================================
+    // RISK / REWARD
+    // ========================================================
+
+    const rrElement =
+        $("rr");
+
+    const rr =
+        rrElement
+            ? Number(
+                rrElement.value
+            )
+            : 0;
+
+
+    // ========================================================
+    // MACD
+    // ========================================================
+
+    const fastElement =
+        $("fast");
+
+    const slowElement =
+        $("slow");
+
+    const signalElement =
+        $("signal");
+
+
+    const fast =
+        fastElement
+            ? Number(
+                fastElement.value
+            )
+            : 12;
+
+    const slow =
+        slowElement
+            ? Number(
+                slowElement.value
+            )
+            : 26;
+
+    const signal =
+        signalElement
+            ? Number(
+                signalElement.value
+            )
+            : 9;
+
+
+    // ========================================================
+    // EMA
+    // ========================================================
+
+    const emaElement =
+        $("ema");
+
+    const ema =
+        emaElement
+            ? Number(
+                emaElement.value
+            )
+            : 20;
+
+
+    // ========================================================
+    // FINAL SETTINGS
+    // ========================================================
+
+    const settings = {
 
         start,
 
         end,
 
-        capital:
-            Number(
-                $("capital").value
-            ),
+        capital,
 
-        risk:
-            Number(
-                $("risk").value
-            ),
+        risk,
 
-        fast:
-            Number(
-                $("fast").value
-            ),
+        leverage,
 
-        slow:
-            Number(
-                $("slow").value
-            ),
+        rr,
 
-        signal:
-            Number(
-                $("signal").value
-            ),
+        fast,
 
-        ema:
-            Number(
-                $("ema").value
-            ),
+        slow,
 
-            rr:
-            Number(
-                $("rr").value
-            )
+        signal,
+
+        ema,
+
+        enableBuy,
+
+        enableSell
     };
+
+
+    // ========================================================
+    // DEBUG
+    // ========================================================
+
+    console.log(
+        "========== GET SETTINGS =========="
+    );
+
+    console.log(
+        "BUY checkbox:",
+        buyElement
+    );
+
+    console.log(
+        "SELL checkbox:",
+        sellElement
+    );
+
+    console.log(
+        "BUY Strategy:",
+        enableBuy
+            ? "ON"
+            : "OFF"
+    );
+
+    console.log(
+        "SELL Strategy:",
+        enableSell
+            ? "ON"
+            : "OFF"
+    );
+
+    console.log(
+        "FINAL SETTINGS:",
+        settings
+    );
+
+
+    return settings;
 }
 
 // ============================================================
@@ -507,131 +826,97 @@ function getSettings() {
 
 function validateSettings(settings) {
 
+    console.log(
+        "========== VALIDATING SETTINGS =========="
+    );
+
+    console.log(
+        "enableBuy:",
+        settings.enableBuy,
+        typeof settings.enableBuy
+    );
+
+    console.log(
+        "enableSell:",
+        settings.enableSell,
+        typeof settings.enableSell
+    );
+
     // ========================================================
-    // DATE VALIDATION
+    // AT LEAST ONE STRATEGY MUST BE ENABLED
     // ========================================================
 
     if (
-        !Number.isFinite(settings.start) ||
-        !Number.isFinite(settings.end)
+        settings.enableBuy !== true &&
+        settings.enableSell !== true
     ) {
 
         throw new Error(
-            "Invalid start or end date."
+            "Please enable at least BUY or SELL strategy."
         );
     }
 
-    if (
-        settings.end <= settings.start
-    ) {
-
-        throw new Error(
-            "End date must be after start date."
-        );
-    }
-
-
     // ========================================================
-    // CAPITAL VALIDATION
+    // CAPITAL
     // ========================================================
 
     if (
-        !Number.isFinite(settings.capital) ||
+        !Number.isFinite(
+            settings.capital
+        ) ||
         settings.capital <= 0
     ) {
 
         throw new Error(
-            "Initial capital must be greater than zero."
+            "Capital must be greater than 0."
         );
     }
 
-
     // ========================================================
-    // RISK VALIDATION
+    // RISK
     // ========================================================
 
     if (
-        !Number.isFinite(settings.risk) ||
+        !Number.isFinite(
+            settings.risk
+        ) ||
         settings.risk <= 0
     ) {
 
         throw new Error(
-            "Risk per trade must be greater than zero."
+            "Risk must be greater than 0."
         );
     }
 
-
     // ========================================================
-    // RISK / REWARD VALIDATION
+    // RR
     // ========================================================
 
     if (
-        !Number.isFinite(settings.rr) ||
+        !Number.isFinite(
+            settings.rr
+        ) ||
         settings.rr <= 0
     ) {
 
         throw new Error(
-            "Risk/Reward must be greater than zero."
+            "Risk/Reward must be greater than 0."
         );
     }
 
-
     // ========================================================
-    // MACD FAST VALIDATION
-    // ========================================================
-
-    if (
-        !Number.isInteger(settings.fast) ||
-        settings.fast <= 0
-    ) {
-
-        throw new Error(
-            "MACD Fast must be a positive integer."
-        );
-    }
-
-
-    // ========================================================
-    // MACD SLOW VALIDATION
+    // LEVERAGE
     // ========================================================
 
     if (
-        !Number.isInteger(settings.slow) ||
-        settings.slow <= settings.fast
+        !Number.isFinite(
+            settings.leverage
+        ) ||
+        settings.leverage <= 0
     ) {
 
         throw new Error(
-            "MACD Slow must be greater than MACD Fast."
-        );
-    }
-
-
-    // ========================================================
-    // MACD SIGNAL VALIDATION
-    // ========================================================
-
-    if (
-        !Number.isInteger(settings.signal) ||
-        settings.signal <= 0
-    ) {
-
-        throw new Error(
-            "MACD Signal must be a positive integer."
-        );
-    }
-
-
-    // ========================================================
-    // EMA VALIDATION
-    // ========================================================
-
-    if (
-        !Number.isInteger(settings.ema) ||
-        settings.ema <= 0
-    ) {
-
-        throw new Error(
-            "EMA period must be a positive integer."
+            "Leverage must be greater than 0."
         );
     }
 }
@@ -640,7 +925,9 @@ function validateSettings(settings) {
 // RENDER METRICS
 // ============================================================
 
-function renderMetrics(result) {
+function renderMetrics(
+    result
+) {
 
     const metrics =
         $("metrics");
@@ -668,29 +955,46 @@ function renderMetrics(result) {
 
         [
             "Win Rate",
-            `${formatNumber(result.winRate, 2)}%`
+            `${formatNumber(
+                result.winRate,
+                2
+            )}%`
         ],
 
         [
             "Total R",
-            `${formatNumber(result.totalR, 2)}R`
+            `${formatNumber(
+                result.totalR,
+                2
+            )}R`
         ],
 
         [
             "P&L",
-            `₹${formatNumber(result.pnl, 2)}`
+            `₹${formatNumber(
+                result.pnl,
+                2
+            )}`
         ],
 
         [
             "Profit Factor",
-            Number.isFinite(result.pf)
-                ? formatNumber(result.pf, 2)
+            Number.isFinite(
+                result.pf
+            )
+                ? formatNumber(
+                    result.pf,
+                    2
+                )
                 : "∞"
         ],
 
         [
             "Max DD",
-            `${formatNumber(result.maxDD, 2)}%`
+            `${formatNumber(
+                result.maxDD,
+                2
+            )}%`
         ]
     ];
 
@@ -699,8 +1003,13 @@ function renderMetrics(result) {
             .map(
                 ([label, value]) => `
                     <div class="metric">
-                        <small>${label}</small>
-                        <strong>${value}</strong>
+                        <small>
+                            ${label}
+                        </small>
+
+                        <strong>
+                            ${value}
+                        </strong>
                     </div>
                 `
             )
@@ -708,57 +1017,164 @@ function renderMetrics(result) {
 }
 
 // ============================================================
-// RENDER DEBUG INFORMATION
+// RENDER DEBUG
 // ============================================================
 
-function renderDebug(debug) {
+function renderDebug(
+    debug
+) {
 
+    log("");
     log("--------------------------------");
     log("STRATEGY DEBUG");
     log("--------------------------------");
 
+    // ========================================================
+    // GENERAL
+    // ========================================================
+
     log(
-        `5M candles: ${debug.total5m.toLocaleString()}`
+        `5M candles: ${
+            debug.total5m?.toLocaleString() ?? 0
+        }`
+    );
+
+    // ========================================================
+    // BUY
+    // ========================================================
+
+    log("");
+    log("BUY STRATEGY");
+    log("--------------------------------");
+
+    log(
+        `5M MACD > Signal: ${
+            debug.macd5Above?.toLocaleString() ?? 0
+        }`
     );
 
     log(
-        `5M MACD > Signal: ${debug.macd5Above.toLocaleString()}`
+        `15M MACD > Signal: ${
+            debug.macd15Above?.toLocaleString() ?? 0
+        }`
     );
 
     log(
-        `15M MACD > Signal: ${debug.macd15Above.toLocaleString()}`
+        `Both BUY MACD conditions: ${
+            debug.bothMACDAbove?.toLocaleString() ?? 0
+        }`
     );
 
     log(
-        `Both MACD conditions: ${debug.bothMACDAbove.toLocaleString()}`
+        `Green candles: ${
+            debug.green?.toLocaleString() ?? 0
+        }`
     );
 
     log(
-        `Green candles: ${debug.green.toLocaleString()}`
+        `High > EMA High: ${
+            debug.highAboveEMA?.toLocaleString() ?? 0
+        }`
     );
 
     log(
-        `High > 9 EMA High: ${debug.highAboveEMA.toLocaleString()}`
+        `Low <= EMA High: ${
+            debug.lowTouchesEMA?.toLocaleString() ?? 0
+        }`
     );
 
     log(
-        `Low <= 9 EMA High: ${debug.lowTouchesEMA.toLocaleString()}`
+        `Valid BUY setups: ${
+            debug.validBuySetups?.toLocaleString() ?? 0
+        }`
     );
 
     log(
-        `VALID SETUPS: ${debug.validSetups.toLocaleString()}`
+        `BUY breakout Candle 1: ${
+            debug.buyBreakout1?.toLocaleString() ?? 0
+        }`
     );
 
     log(
-        `Breakout on Candle 1: ${debug.breakout1.toLocaleString()}`
+        `BUY breakout Candle 2: ${
+            debug.buyBreakout2?.toLocaleString() ?? 0
+        }`
+    );
+
+    // ========================================================
+    // SELL
+    // ========================================================
+
+    log("");
+    log("SELL STRATEGY");
+    log("--------------------------------");
+
+    log(
+        `5M MACD < Signal: ${
+            debug.macd5Below?.toLocaleString() ?? 0
+        }`
     );
 
     log(
-        `Breakout on Candle 2: ${debug.breakout2.toLocaleString()}`
+        `15M MACD < Signal: ${
+            debug.macd15Below?.toLocaleString() ?? 0
+        }`
     );
 
     log(
-        `Cancelled setups: ${debug.cancelled.toLocaleString()}`
+        `Both SELL MACD conditions: ${
+            debug.bothMACDBelow?.toLocaleString() ?? 0
+        }`
+    );
+
+    log(
+        `Red candles: ${
+            debug.red?.toLocaleString() ?? 0
+        }`
+    );
+
+    log(
+        `Low < EMA Low: ${
+            debug.lowBelowEMA?.toLocaleString() ?? 0
+        }`
+    );
+
+    log(
+        `High >= EMA Low: ${
+            debug.highTouchesEMA?.toLocaleString() ?? 0
+        }`
+    );
+
+    log(
+        `Valid SELL setups: ${
+            debug.validSellSetups?.toLocaleString() ?? 0
+        }`
+    );
+
+    log(
+        `SELL breakdown Candle 1: ${
+            debug.sellBreakdown1?.toLocaleString() ?? 0
+        }`
+    );
+
+    log(
+        `SELL breakdown Candle 2: ${
+            debug.sellBreakdown2?.toLocaleString() ?? 0
+        }`
+    );
+
+    // ========================================================
+    // GENERAL
+    // ========================================================
+
+    log("");
+    log("GENERAL");
+    log("--------------------------------");
+
+    log(
+        `Cancelled setups: ${
+            debug.cancelled?.toLocaleString() ?? 0
+        }`
     );
 
     log("--------------------------------");
@@ -768,7 +1184,9 @@ function renderDebug(debug) {
 // RENDER TRADES
 // ============================================================
 
-function renderTrades(trades) {
+function renderTrades(
+    trades
+) {
 
     const table =
         $("trades");
@@ -777,11 +1195,18 @@ function renderTrades(trades) {
         return;
     }
 
-    if (!trades.length) {
+    // ========================================================
+    // NO TRADES
+    // ========================================================
+
+    if (
+        !trades ||
+        !trades.length
+    ) {
 
         table.innerHTML = `
             <tr>
-                <td colspan="9">
+                <td colspan="10">
                     No trades found.
                 </td>
             </tr>
@@ -789,6 +1214,10 @@ function renderTrades(trades) {
 
         return;
     }
+
+    // ========================================================
+    // TRADES
+    // ========================================================
 
     table.innerHTML =
         trades
@@ -800,12 +1229,27 @@ function renderTrades(trades) {
                             ? "color: #65e6a2;"
                             : "color: #ff7070;";
 
+                    const sideClass =
+                        trade.side === "BUY"
+                            ? "color: #65e6a2; font-weight: bold;"
+                            : "color: #ff7070; font-weight: bold;";
+
                     return `
                         <tr>
+
+                            <!-- # -->
 
                             <td>
                                 ${index + 1}
                             </td>
+
+                            <!-- SIDE -->
+
+                            <td style="${sideClass}">
+                                ${trade.side || "-"}
+                            </td>
+
+                            <!-- SETUP TIME -->
 
                             <td>
                                 ${formatDateTime(
@@ -813,11 +1257,15 @@ function renderTrades(trades) {
                                 )}
                             </td>
 
+                            <!-- ENTRY TIME -->
+
                             <td>
                                 ${formatDateTime(
                                     trade.entryTime
                                 )}
                             </td>
+
+                            <!-- ENTRY -->
 
                             <td>
                                 ${formatPrice(
@@ -825,11 +1273,15 @@ function renderTrades(trades) {
                                 )}
                             </td>
 
+                            <!-- SL -->
+
                             <td>
                                 ${formatPrice(
                                     trade.sl
                                 )}
                             </td>
+
+                            <!-- TP -->
 
                             <td>
                                 ${formatPrice(
@@ -837,18 +1289,27 @@ function renderTrades(trades) {
                                 )}
                             </td>
 
+                            <!-- EXIT -->
+
                             <td>
                                 ${formatPrice(
                                     trade.exitPrice
                                 )}
                             </td>
 
+                            <!-- RESULT -->
+
                             <td style="${resultClass}">
-                                ${trade.result}
+                                ${trade.result || "-"}
                             </td>
 
+                            <!-- R -->
+
                             <td>
-                                ${trade.r}R
+                                ${formatNumber(
+                                    trade.r,
+                                    2
+                                )}R
                             </td>
 
                         </tr>
@@ -866,48 +1327,149 @@ function runBacktest() {
 
     try {
 
-        if (!data.length) {
+        // ====================================================
+        // DATA CHECK
+        // ====================================================
+
+        if (
+            !data ||
+            !data.length
+        ) {
 
             throw new Error(
                 "No data loaded. Fetch Delta data or upload a CSV first."
             );
         }
 
-        setStatus("BACKTESTING");
+        setStatus(
+            "BACKTESTING"
+        );
 
         log("");
         log("================================");
         log("STARTING BACKTEST");
         log("================================");
 
+        // ====================================================
+        // SETTINGS
+        // ====================================================
+
         const settings =
             getSettings();
 
-        validateSettings(settings);
+        validateSettings(
+            settings
+        );
+
+        // ====================================================
+        // LOG CAPITAL
+        // ====================================================
 
         log(
-            `Initial capital: ₹${formatNumber(settings.capital)}`
+            `Initial capital: ₹${formatNumber(
+                settings.capital
+            )}`
         );
+
+        // ====================================================
+        // LOG RISK
+        // ====================================================
 
         log(
             `Risk per trade: ${settings.risk}%`
         );
 
-        log(
-            `MACD: ${settings.fast}/${settings.slow}/${settings.signal}`
-        );
+        // ====================================================
+        // LOG LEVERAGE
+        // ====================================================
 
         log(
-            `EMA High: ${settings.ema}`
+            `Leverage: ${settings.leverage}×`
         );
+
+        // ====================================================
+        // LOG RR
+        // ====================================================
 
         log(
             `Risk/Reward: 1:${settings.rr}`
         );
 
-        // ----------------------------------------------------
-        // Run strategy
-        // ----------------------------------------------------
+        // ====================================================
+        // LOG MACD
+        // ====================================================
+
+        log(
+            `MACD: ${settings.fast}/${settings.slow}/${settings.signal}`
+        );
+
+        // ====================================================
+        // LOG EMA
+        // ====================================================
+
+        log(
+            `EMA Period: ${settings.ema}`
+        );
+
+        // ====================================================
+        // LOG STRATEGIES
+        // ====================================================
+
+        log(
+            `BUY Strategy: ${
+                settings.enableBuy
+                    ? "ON"
+                    : "OFF"
+            }`
+        );
+
+        log(
+            `SELL Strategy: ${
+                settings.enableSell
+                    ? "ON"
+                    : "OFF"
+            }`
+        );
+
+        // ====================================================
+        // LOG DATE
+        // ====================================================
+
+        log(
+            `Backtest Start: ${formatDateTime(
+                settings.start
+            )}`
+        );
+
+        log(
+            `Backtest End: ${formatDateTime(
+                settings.end
+            )}`
+        );
+
+        // ====================================================
+        // IMPORTANT
+        // ====================================================
+        //
+        // The complete loaded data is passed to backtest().
+        //
+        // This allows the backtester to calculate historical
+        // EMA/MACD warm-up BEFORE settings.start.
+        //
+        // Therefore indicators should NOT be calculated only
+        // from the selected backtest window.
+        //
+        // ====================================================
+
+        log(
+            `Indicator warm-up data available: ${
+                data.length.toLocaleString()
+            } candles`
+        );
+
+        // ====================================================
+        // RUN STRATEGY
+        // ====================================================
 
         const result =
             backtest(
@@ -915,44 +1477,64 @@ function runBacktest() {
                 settings
             );
 
-        // ----------------------------------------------------
-        // Calculate statistics
-        // ----------------------------------------------------
+        // ====================================================
+        // LOG TRADE COUNT
+        // ====================================================
+
+        log(
+            `Strategy generated ${
+                result.trades.length
+            } completed trades.`
+        );
+
+        // ====================================================
+        // CALCULATE STATISTICS
+        // ====================================================
 
         const statistics =
             stats(
                 result.trades,
                 settings.capital,
-                settings.risk
+                settings.r
+                    ? settings.r
+                    : settings.risk
             );
 
-        // ----------------------------------------------------
-        // Render
-        // ----------------------------------------------------
+        // ====================================================
+        // RENDER METRICS
+        // ====================================================
 
         renderMetrics(
             statistics
         );
 
+        // ====================================================
+        // RENDER TRADES
+        // ====================================================
+
         renderTrades(
             result.trades
         );
+
+        // ====================================================
+        // RENDER DEBUG
+        // ====================================================
 
         renderDebug(
             result.debug
         );
 
-        // ----------------------------------------------------
-        // Equity chart
-        // ----------------------------------------------------
+        // ====================================================
+        // CHARTS
+        // ====================================================
 
         charts(
             statistics.curve
         );
 
-        // ----------------------------------------------------
-        // Summary
-        // ----------------------------------------------------
+        // ====================================================
+        // SUMMARY
+        // ====================================================
 
         log("");
         log("================================");
@@ -994,7 +1576,9 @@ function runBacktest() {
 
         log(
             `Profit Factor: ${
-                Number.isFinite(statistics.pf)
+                Number.isFinite(
+                    statistics.pf
+                )
                     ? formatNumber(
                         statistics.pf,
                         2
@@ -1010,11 +1594,27 @@ function runBacktest() {
             )}%`
         );
 
-        setStatus("COMPLETE");
+        // ====================================================
+        // LEVERAGE NOTE
+        // ====================================================
+
+        log(
+            `Position leverage setting: ${settings.leverage}×`
+        );
+
+        log(
+            "Risk calculation remains based on the configured Risk / Trade %."
+        );
+
+        setStatus(
+            "COMPLETE"
+        );
 
     } catch (error) {
 
-        setStatus("ERROR");
+        setStatus(
+            "ERROR"
+        );
 
         log("");
         log(
@@ -1039,7 +1639,7 @@ function resetApplication() {
     if ($("info")) {
 
         $("info").textContent =
-            "Load 5-minute BTC candles.";
+            "Select a date range and load BTCUSD 5-minute candles.";
     }
 
     if ($("metrics")) {
@@ -1066,12 +1666,60 @@ function resetApplication() {
             "";
     }
 
+    // ========================================================
+    // RESET BUY
+    // ========================================================
+
+    if ($("buyStrategy")) {
+
+        $("buyStrategy").checked =
+            true;
+    }
+
+    // ========================================================
+    // RESET SELL
+    // ========================================================
+
+    if ($("sellStrategy")) {
+
+        $("sellStrategy").checked =
+            true;
+    }
+
+    // ========================================================
+    // RESET LEVERAGE
+    // ========================================================
+
+    if ($("leverage")) {
+
+        $("leverage").value =
+            "200";
+    }
+
+    // ========================================================
+    // RESET DATES
+    // ========================================================
+
     setDefaultDates();
 
-    setStatus("READY");
+    setStatus(
+        "READY"
+    );
 
     log(
         "Application reset."
+    );
+
+    log(
+        "BUY Strategy: ON"
+    );
+
+    log(
+        "SELL Strategy: ON"
+    );
+
+    log(
+        "Leverage: 200×"
     );
 }
 
@@ -1079,44 +1727,141 @@ function resetApplication() {
 // EVENT LISTENERS
 // ============================================================
 
-// Data source
-$("source").addEventListener(
-    "change",
-    updateDataSourceUI
-);
+// ============================================================
+// DATA SOURCE
+// ============================================================
 
-// CSV button
-$("choose").addEventListener(
-    "click",
-    () => {
+if ($("source")) {
 
-        $("file").click();
-    }
-);
+    $("source").addEventListener(
+        "change",
+        updateDataSourceUI
+    );
+}
 
-// CSV file selected
-$("file").addEventListener(
-    "change",
-    handleCSVFile
-);
+// ============================================================
+// CHOOSE CSV
+// ============================================================
 
-// Delta fetch
-$("fetch").addEventListener(
-    "click",
-    fetchDeltaData
-);
+if ($("choose")) {
 
-// Run backtest
-$("run").addEventListener(
-    "click",
-    runBacktest
-);
+    $("choose").addEventListener(
+        "click",
+        () => {
 
-// Reset
-$("reset").addEventListener(
-    "click",
-    resetApplication
-);
+            $("file").click();
+        }
+    );
+}
+
+// ============================================================
+// CSV FILE
+// ============================================================
+
+if ($("file")) {
+
+    $("file").addEventListener(
+        "change",
+        handleCSVFile
+    );
+}
+
+// ============================================================
+// FETCH DELTA
+// ============================================================
+
+if ($("fetch")) {
+
+    $("fetch").addEventListener(
+        "click",
+        fetchDeltaData
+    );
+}
+
+// ============================================================
+// RUN BACKTEST
+// ============================================================
+
+if ($("run")) {
+
+    $("run").addEventListener(
+        "click",
+        runBacktest
+    );
+}
+
+// ============================================================
+// RESET
+// ============================================================
+
+if ($("reset")) {
+
+    $("reset").addEventListener(
+        "click",
+        resetApplication
+    );
+}
+
+// ============================================================
+// BUY STRATEGY TOGGLE
+// ============================================================
+
+if ($("buyStrategy")) {
+
+    $("buyStrategy").addEventListener(
+        "change",
+        () => {
+
+            log(
+                `BUY Strategy: ${
+                    $("buyStrategy").checked
+                        ? "ON"
+                        : "OFF"
+                }`
+            );
+        }
+    );
+}
+
+// ============================================================
+// SELL STRATEGY TOGGLE
+// ============================================================
+
+if ($("sellStrategy")) {
+
+    $("sellStrategy").addEventListener(
+        "change",
+        () => {
+
+            log(
+                `SELL Strategy: ${
+                    $("sellStrategy").checked
+                        ? "ON"
+                        : "OFF"
+                }`
+            );
+        }
+    );
+}
+
+// ============================================================
+// LEVERAGE CHANGE
+// ============================================================
+
+if ($("leverage")) {
+
+    $("leverage").addEventListener(
+        "change",
+        () => {
+
+            log(
+                `Leverage selected: ${
+                    $("leverage").value
+                }×`
+            );
+        }
+    );
+}
 
 // ============================================================
 // START APPLICATION
@@ -1129,17 +1874,61 @@ log(
 );
 
 log(
-    "Strategy: 15M MACD > Signal AND 5M MACD > Signal"
+    "Default date range: LAST 7 DAYS"
 );
 
 log(
-    "Setup: Green + High > 9 EMA High + Low <= 9 EMA High"
+    "Strategy controls: BUY ON/OFF + SELL ON/OFF"
 );
 
 log(
-    "Breakout window: Next 2 candles"
+    "Leverage control enabled."
 );
 
 log(
-    "Risk/Reward: 1:3"
+    "Strategy: BUY + SELL"
+);
+
+log(
+    "BUY: 15M MACD > Signal AND 5M MACD > Signal"
+);
+
+log(
+    "BUY Setup: Green + High > EMA High + Low <= EMA High"
+);
+
+log(
+    "BUY Entry: Setup High Break within next 2 candles"
+);
+
+log(
+    "BUY SL: Setup Low"
+);
+
+log(
+    "SELL: 15M MACD < Signal AND 5M MACD < Signal"
+);
+
+log(
+    "SELL Setup: Red + Low < EMA Low + High >= EMA Low"
+);
+
+log(
+    "SELL Entry: Setup Low Break within next 2 candles"
+);
+
+log(
+    "SELL SL: Setup High"
+);
+
+log(
+    "Risk/Reward: Configurable"
+);
+
+log(
+    "Risk/Trade: Configurable percentage of capital"
+);
+
+log(
+    "No new trade while another trade is active."
 );
