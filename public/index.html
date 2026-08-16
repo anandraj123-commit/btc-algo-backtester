@@ -338,6 +338,70 @@
             </div>
 
 
+            <div class="strategy-toggle">
+
+                <span>
+                    ADX Filter
+                </span>
+            
+                <label class="switch">
+            
+                    <input
+                        id="enableADX"
+                        type="checkbox"
+                        checked
+                    >
+            
+                    <span class="slider"></span>
+            
+                </label>
+            
+                <span
+                    id="adxStatus"
+                    class="strategy-status"
+                >
+                    ON
+                </span>
+            
+            </div>
+            
+            
+            <div class="input-group">
+            
+                <label for="adxPeriod">
+                    ADX Period
+                </label>
+            
+                <input
+                    id="adxPeriod"
+                    type="number"
+                    value="14"
+                    min="1"
+                >
+            
+            </div>
+            
+            
+            <div class="input-group">
+            
+                <label for="adxThreshold">
+                    Minimum ADX
+                </label>
+            
+                <input
+                    id="adxThreshold"
+                    type="number"
+                    value="20"
+                    min="0"
+                    max="100"
+                    step="1"
+                >
+            
+            </div>
+
+            
+
+
             <!-- =================================================
                  STRATEGY CONTROLS
             ================================================== -->
@@ -418,6 +482,9 @@
 
                 </div>
 
+                <!-- =================================================
+     ADX FILTER
+================================================== -->
             </div>
 
 
@@ -763,6 +830,9 @@
             </div>
 
         </section>
+
+
+        
 
 
         <!-- =====================================================

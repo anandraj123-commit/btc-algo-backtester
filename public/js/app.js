@@ -167,22 +167,36 @@ function initializeUI() {
 
     // ========================================================
     // BUY STRATEGY DEFAULT
+    // HTML ID = enableBuy
     // ========================================================
 
-    if ($("buyStrategy")) {
+    if ($("enableBuy")) {
 
-        $("buyStrategy").checked =
-            true;
+        $("enableBuy").checked = true;
     }
 
     // ========================================================
     // SELL STRATEGY DEFAULT
+    // HTML ID = enableSell
     // ========================================================
 
-    if ($("sellStrategy")) {
+    if ($("enableSell")) {
 
-        $("sellStrategy").checked =
-            true;
+        $("enableSell").checked = true;
+    }
+
+    // ========================================================
+    // ADX DEFAULT
+    // ========================================================
+
+    if ($("enableADX")) {
+
+        $("enableADX").checked = true;
+    }
+    
+    if ($("adxStatus")) {
+    
+        $("adxStatus").textContent = "ON";
     }
 
     // ========================================================
@@ -191,9 +205,12 @@ function initializeUI() {
 
     if ($("leverage") && !$("leverage").value) {
 
-        $("leverage").value =
-            "200";
+        $("leverage").value = "200";
     }
+
+    // ========================================================
+    // UPDATE UI
+    // ========================================================
 
     updateDataSourceUI();
 
@@ -624,7 +641,6 @@ function getSettings() {
     const sellElement =
         $("enableSell");
 
-
     const enableBuy =
         buyElement
             ? buyElement.checked === true
@@ -634,6 +650,42 @@ function getSettings() {
         sellElement
             ? sellElement.checked === true
             : false;
+
+
+    // ========================================================
+    // ADX FILTER
+    // ========================================================
+
+    const adxElement =
+        $("enableADX");
+
+    const adxPeriodElement =
+        $("adxPeriod");
+
+    const adxThresholdElement =
+        $("adxThreshold");
+
+
+    const enableADX =
+        adxElement
+            ? adxElement.checked === true
+            : false;
+
+
+    const adxPeriod =
+        adxPeriodElement
+            ? Number(
+                adxPeriodElement.value
+            )
+            : 14;
+
+
+    const adxThreshold =
+        adxThresholdElement
+            ? Number(
+                adxThresholdElement.value
+            )
+            : 20;
 
 
     // ========================================================
@@ -717,12 +769,14 @@ function getSettings() {
             )
             : 12;
 
+
     const slow =
         slowElement
             ? Number(
                 slowElement.value
             )
             : 26;
+
 
     const signal =
         signalElement
@@ -775,7 +829,17 @@ function getSettings() {
 
         enableBuy,
 
-        enableSell
+        enableSell,
+
+        // ====================================================
+        // ADX
+        // ====================================================
+
+        enableADX,
+
+        adxPeriod,
+
+        adxThreshold
     };
 
 
@@ -786,6 +850,11 @@ function getSettings() {
     console.log(
         "========== GET SETTINGS =========="
     );
+
+
+    // ========================================================
+    // BUY / SELL
+    // ========================================================
 
     console.log(
         "BUY checkbox:",
@@ -810,6 +879,38 @@ function getSettings() {
             ? "ON"
             : "OFF"
     );
+
+
+    // ========================================================
+    // ADX
+    // ========================================================
+
+    console.log(
+        "ADX checkbox:",
+        adxElement
+    );
+
+    console.log(
+        "ADX Filter:",
+        enableADX
+            ? "ON"
+            : "OFF"
+    );
+
+    console.log(
+        "ADX Period:",
+        adxPeriod
+    );
+
+    console.log(
+        "ADX Minimum:",
+        adxThreshold
+    );
+
+
+    // ========================================================
+    // FINAL SETTINGS
+    // ========================================================
 
     console.log(
         "FINAL SETTINGS:",
@@ -842,6 +943,23 @@ function validateSettings(settings) {
         typeof settings.enableSell
     );
 
+    console.log(
+        "enableADX:",
+        settings.enableADX,
+        typeof settings.enableADX
+    );
+
+    console.log(
+        "adxPeriod:",
+        settings.adxPeriod
+    );
+
+    console.log(
+        "adxThreshold:",
+        settings.adxThreshold
+    );
+
+
     // ========================================================
     // AT LEAST ONE STRATEGY MUST BE ENABLED
     // ========================================================
@@ -855,6 +973,7 @@ function validateSettings(settings) {
             "Please enable at least BUY or SELL strategy."
         );
     }
+
 
     // ========================================================
     // CAPITAL
@@ -872,6 +991,7 @@ function validateSettings(settings) {
         );
     }
 
+
     // ========================================================
     // RISK
     // ========================================================
@@ -887,6 +1007,7 @@ function validateSettings(settings) {
             "Risk must be greater than 0."
         );
     }
+
 
     // ========================================================
     // RR
@@ -904,6 +1025,7 @@ function validateSettings(settings) {
         );
     }
 
+
     // ========================================================
     // LEVERAGE
     // ========================================================
@@ -917,6 +1039,204 @@ function validateSettings(settings) {
 
         throw new Error(
             "Leverage must be greater than 0."
+        );
+    }
+
+
+    // ========================================================
+    // MACD FAST
+    // ========================================================
+
+    if (
+        !Number.isFinite(
+            settings.fast
+        ) ||
+        settings.fast <= 0
+    ) {
+
+        throw new Error(
+            "MACD Fast must be greater than 0."
+        );
+    }
+
+
+    // ========================================================
+    // MACD SLOW
+    // ========================================================
+
+    if (
+        !Number.isFinite(
+            settings.slow
+        ) ||
+        settings.slow <= 0
+    ) {
+
+        throw new Error(
+            "MACD Slow must be greater than 0."
+        );
+    }
+
+
+    // ========================================================
+    // MACD SIGNAL
+    // ========================================================
+
+    if (
+        !Number.isFinite(
+            settings.signal
+        ) ||
+        settings.signal <= 0
+    ) {
+
+        throw new Error(
+            "MACD Signal must be greater than 0."
+        );
+    }
+
+
+    // ========================================================
+    // MACD PERIOD LOGIC
+    // ========================================================
+
+    if (
+        settings.fast >=
+        settings.slow
+    ) {
+
+        throw new Error(
+            "MACD Fast must be smaller than MACD Slow."
+        );
+    }
+
+
+    // ========================================================
+    // EMA
+    // ========================================================
+
+    if (
+        !Number.isFinite(
+            settings.ema
+        ) ||
+        settings.ema <= 0
+    ) {
+
+        throw new Error(
+            "EMA period must be greater than 0."
+        );
+    }
+
+
+    // ========================================================
+    // ADX
+    // ========================================================
+    //
+    // ADX is optional.
+    //
+    // If ADX is OFF:
+    //
+    //     ADX settings are not required for strategy logic.
+    //
+    // If ADX is ON:
+    //
+    //     Period and threshold must be valid.
+    //
+    // ========================================================
+
+    if (
+        settings.enableADX === true
+    ) {
+
+        // ----------------------------------------------------
+        // ADX PERIOD
+        // ----------------------------------------------------
+
+        if (
+            !Number.isFinite(
+                settings.adxPeriod
+            ) ||
+            settings.adxPeriod <= 0
+        ) {
+
+            throw new Error(
+                "ADX Period must be greater than 0."
+            );
+        }
+
+
+        // ----------------------------------------------------
+        // ADX THRESHOLD
+        // ----------------------------------------------------
+
+        if (
+            !Number.isFinite(
+                settings.adxThreshold
+            ) ||
+            settings.adxThreshold < 0
+        ) {
+
+            throw new Error(
+                "ADX Minimum must be 0 or greater."
+            );
+        }
+
+
+        // ----------------------------------------------------
+        // ADX THRESHOLD MAX
+        // ----------------------------------------------------
+
+        if (
+            settings.adxThreshold > 100
+        ) {
+
+            throw new Error(
+                "ADX Minimum cannot be greater than 100."
+            );
+        }
+
+    }
+
+
+    // ========================================================
+    // FINAL DEBUG
+    // ========================================================
+
+    console.log(
+        "========== SETTINGS VALID =========="
+    );
+
+    console.log(
+        "BUY:",
+        settings.enableBuy
+            ? "ON"
+            : "OFF"
+    );
+
+    console.log(
+        "SELL:",
+        settings.enableSell
+            ? "ON"
+            : "OFF"
+    );
+
+    console.log(
+        "ADX:",
+        settings.enableADX
+            ? "ON"
+            : "OFF"
+    );
+
+    if (
+        settings.enableADX === true
+    ) {
+
+        console.log(
+            "ADX Period:",
+            settings.adxPeriod
+        );
+
+        console.log(
+            "ADX Threshold:",
+            settings.adxThreshold
         );
     }
 }
@@ -1040,6 +1360,63 @@ function renderDebug(
     );
 
     // ========================================================
+    // ADX
+    // ========================================================
+
+    log("");
+    log("ADX FILTER");
+    log("--------------------------------");
+
+    log(
+        `ADX Filter: ${
+            debug.adxEnabled
+                ? "ON"
+                : "OFF"
+        }`
+    );
+
+    if (
+        debug.adxEnabled
+    ) {
+
+        log(
+            `ADX Period: ${
+                debug.adxPeriod ?? 14
+            }`
+        );
+
+        log(
+            `ADX Threshold: ${
+                debug.adxThreshold ?? 20
+            }`
+        );
+
+        log(
+            `ADX >= Threshold: ${
+                debug.adxAboveThreshold?.toLocaleString() ?? 0
+            }`
+        );
+
+        log(
+            `ADX < Threshold: ${
+                debug.adxBelowThreshold?.toLocaleString() ?? 0
+            }`
+        );
+
+        log(
+            `ADX Rejected: ${
+                debug.adxRejected?.toLocaleString() ?? 0
+            }`
+        );
+
+    } else {
+
+        log(
+            "ADX filter is disabled."
+        );
+    }
+
+    // ========================================================
     // BUY
     // ========================================================
 
@@ -1080,6 +1457,16 @@ function renderDebug(
     log(
         `Low <= EMA High: ${
             debug.lowTouchesEMA?.toLocaleString() ?? 0
+        }`
+    );
+
+    // ========================================================
+    // BUY ADX
+    // ========================================================
+
+    log(
+        `BUY setups passing ADX: ${
+            debug.adxValidBuySetups?.toLocaleString() ?? 0
         }`
     );
 
@@ -1142,6 +1529,16 @@ function renderDebug(
     log(
         `High >= EMA Low: ${
             debug.highTouchesEMA?.toLocaleString() ?? 0
+        }`
+    );
+
+    // ========================================================
+    // SELL ADX
+    // ========================================================
+
+    log(
+        `SELL setups passing ADX: ${
+            debug.adxValidSellSetups?.toLocaleString() ?? 0
         }`
     );
 
@@ -1351,11 +1748,52 @@ function runBacktest() {
         log("================================");
 
         // ====================================================
-        // SETTINGS
+        // GET SETTINGS
         // ====================================================
 
         const settings =
             getSettings();
+
+        // ====================================================
+        // DEBUG SETTINGS
+        // ====================================================
+
+        console.log(
+            "========== BACKTEST SETTINGS =========="
+        );
+
+        console.log(
+            "BUY:",
+            settings.enableBuy
+        );
+
+        console.log(
+            "SELL:",
+            settings.enableSell
+        );
+
+        console.log(
+            "ADX Enabled:",
+            settings.enableADX
+        );
+
+        console.log(
+            "ADX Period:",
+            settings.adxPeriod
+        );
+
+        console.log(
+            "ADX Threshold:",
+            settings.adxThreshold
+        );
+
+        console.log(
+            "========================================"
+        );
+
+        // ====================================================
+        // VALIDATE SETTINGS
+        // ====================================================
 
         validateSettings(
             settings
@@ -1412,6 +1850,45 @@ function runBacktest() {
         );
 
         // ====================================================
+        // LOG ADX
+        // ====================================================
+
+        log(
+            `ADX Filter: ${
+                settings.enableADX
+                    ? "ON"
+                    : "OFF"
+            }`
+        );
+
+        if (
+            settings.enableADX
+        ) {
+
+            log(
+                `ADX Period: ${settings.adxPeriod}`
+            );
+
+            log(
+                `ADX Minimum: ${settings.adxThreshold}`
+            );
+
+            log(
+                `BUY condition: ADX >= ${settings.adxThreshold}`
+            );
+
+            log(
+                `SELL condition: ADX >= ${settings.adxThreshold}`
+            );
+
+        } else {
+
+            log(
+                "ADX Filter is disabled."
+            );
+        }
+
+        // ====================================================
         // LOG STRATEGIES
         // ====================================================
 
@@ -1448,17 +1925,7 @@ function runBacktest() {
         );
 
         // ====================================================
-        // IMPORTANT
-        // ====================================================
-        //
-        // The complete loaded data is passed to backtest().
-        //
-        // This allows the backtester to calculate historical
-        // EMA/MACD warm-up BEFORE settings.start.
-        //
-        // Therefore indicators should NOT be calculated only
-        // from the selected backtest window.
-        //
+        // INDICATOR WARM-UP
         // ====================================================
 
         log(
@@ -1468,7 +1935,7 @@ function runBacktest() {
         );
 
         // ====================================================
-        // RUN STRATEGY
+        // RUN BACKTEST
         // ====================================================
 
         const result =
@@ -1478,7 +1945,7 @@ function runBacktest() {
             );
 
         // ====================================================
-        // LOG TRADE COUNT
+        // TRADE COUNT
         // ====================================================
 
         log(
@@ -1495,9 +1962,7 @@ function runBacktest() {
             stats(
                 result.trades,
                 settings.capital,
-                settings.r
-                    ? settings.r
-                    : settings.risk
+                settings.risk
             );
 
         // ====================================================
@@ -1606,6 +2071,51 @@ function runBacktest() {
             "Risk calculation remains based on the configured Risk / Trade %."
         );
 
+        // ====================================================
+        // ADX SUMMARY
+        // ====================================================
+
+        if (
+            result.debug
+        ) {
+
+            log("");
+            log("ADX DEBUG");
+            log("--------------------------------");
+
+            log(
+                `ADX enabled: ${
+                    result.debug.adxEnabled
+                        ? "YES"
+                        : "NO"
+                }`
+            );
+
+            log(
+                `ADX >= threshold: ${
+                    result.debug.adxAboveThreshold?.toLocaleString() ?? 0
+                }`
+            );
+
+            log(
+                `ADX rejected: ${
+                    result.debug.adxRejected?.toLocaleString() ?? 0
+                }`
+            );
+
+            log(
+                `ADX valid BUY setups: ${
+                    result.debug.adxValidBuySetups?.toLocaleString() ?? 0
+                }`
+            );
+
+            log(
+                `ADX valid SELL setups: ${
+                    result.debug.adxValidSellSetups?.toLocaleString() ?? 0
+                }`
+            );
+        }
+
         setStatus(
             "COMPLETE"
         );
@@ -1617,6 +2127,7 @@ function runBacktest() {
         );
 
         log("");
+
         log(
             `BACKTEST ERROR: ${error.message}`
         );
@@ -1836,6 +2347,38 @@ if ($("sellStrategy")) {
             log(
                 `SELL Strategy: ${
                     $("sellStrategy").checked
+                        ? "ON"
+                        : "OFF"
+                }`
+            );
+        }
+    );
+}
+
+// ============================================================
+// ADX TOGGLE
+// ============================================================
+
+if ($("enableADX")) {
+
+    $("enableADX").addEventListener(
+        "change",
+        () => {
+
+            const enabled =
+                $("enableADX").checked;
+
+            if ($("adxStatus")) {
+
+                $("adxStatus").textContent =
+                    enabled
+                        ? "ON"
+                        : "OFF";
+            }
+
+            log(
+                `ADX Filter: ${
+                    enabled
                         ? "ON"
                         : "OFF"
                 }`

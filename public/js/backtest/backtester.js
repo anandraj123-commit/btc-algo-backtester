@@ -1,7 +1,7 @@
-
 import { emaHigh, emaLow } from "../indicators/ema.js";
 import { macd } from "../indicators/macd.js";
 import { to15 } from "./dataProcessor.js";
+import { adx } from "../indicators/adx.js";
 
 
 // ============================================================
@@ -53,6 +53,22 @@ export function backtest(candles, settings) {
                 sellEnabled:
                     settings?.enableSell !== false,
 
+                adxEnabled:
+                    settings?.enableADX === true,
+
+                adxPeriod:
+                    Number(settings?.adxPeriod) || 14,
+
+                adxThreshold:
+                    Number(settings?.adxThreshold) || 20,
+
+                adxAboveThreshold: 0,
+                adxBelowThreshold: 0,
+                adxRejected: 0,
+
+                adxValidBuySetups: 0,
+                adxValidSellSetups: 0,
+
                 leverage:
                     Number(settings?.leverage) || 1,
 
@@ -89,22 +105,44 @@ export function backtest(candles, settings) {
     // =========================================================
     // 2. STRATEGY SWITCHES
     // =========================================================
-    //
-    // Default:
-    //
-    // BUY  = ON
-    // SELL = ON
-    //
-    // This keeps existing behaviour if app.js has not yet
-    // supplied the new settings.
-    //
-    // =========================================================
 
     const enableBuy =
-    settings?.enableBuy === true;
+        settings?.enableBuy === true;
 
-const enableSell =
-    settings?.enableSell === true;
+    const enableSell =
+        settings?.enableSell === true;
+
+
+    // =========================================================
+    // ADX SETTINGS
+    // =========================================================
+
+    const enableADX =
+        settings?.enableADX === true;
+
+    let adxPeriod =
+        Number(settings?.adxPeriod);
+
+    let adxThreshold =
+        Number(settings?.adxThreshold);
+
+
+    if (
+        !Number.isFinite(adxPeriod) ||
+        adxPeriod <= 0
+    ) {
+
+        adxPeriod = 14;
+    }
+
+
+    if (
+        !Number.isFinite(adxThreshold) ||
+        adxThreshold < 0
+    ) {
+
+        adxThreshold = 20;
+    }
 
 
     // =========================================================
@@ -126,16 +164,6 @@ const enableSell =
 
     // =========================================================
     // 4. SORT COMPLETE DATASET
-    // =========================================================
-    //
-    // DO NOT FILTER by start/end here.
-    //
-    // Historical data is required for:
-    //
-    // EMA warm-up
-    // MACD warm-up
-    // 15M MACD warm-up
-    //
     // =========================================================
 
     const allFive =
@@ -205,7 +233,18 @@ const enableSell =
 
 
     // =========================================================
-    // 9. ATTACH EMA VALUES TO 5M MACD DATA
+    // CALCULATE ADX
+    // =========================================================
+
+    const allADX =
+        adx(
+            allFive,
+            adxPeriod
+        );
+
+
+    // =========================================================
+    // 9. ATTACH EMA / ADX VALUES TO 5M MACD DATA
     // =========================================================
 
     const calculatedFive =
@@ -220,7 +259,10 @@ const enableSell =
                         allEMAHigh[i] ?? null,
 
                     emaLow:
-                        allEMALow[i] ?? null
+                        allEMALow[i] ?? null,
+
+                    adx:
+                        allADX[i] ?? null
                 };
             }
         );
@@ -248,15 +290,6 @@ const enableSell =
 
     // =========================================================
     // 11. FILTER ONLY BACKTEST PERIOD
-    // =========================================================
-    //
-    // IMPORTANT:
-    //
-    // Indicators were already calculated using ALL historical
-    // candles.
-    //
-    // Only trading is restricted to start/end.
-    //
     // =========================================================
 
     const five =
@@ -291,6 +324,23 @@ const enableSell =
 
                 sellEnabled:
                     enableSell,
+
+                adxEnabled:
+                    enableADX,
+
+                adxPeriod,
+
+                adxThreshold,
+
+                adxAboveThreshold: 0,
+
+                adxBelowThreshold: 0,
+
+                adxRejected: 0,
+
+                adxValidBuySetups: 0,
+
+                adxValidSellSetups: 0,
 
                 leverage,
 
@@ -353,12 +403,39 @@ const enableSell =
         sellEnabled:
             enableSell,
 
+
+        // =====================================================
+        // ADX
+        // =====================================================
+
+        adxEnabled:
+            enableADX,
+
+        adxPeriod,
+
+        adxThreshold,
+
+        adxAboveThreshold: 0,
+
+        adxBelowThreshold: 0,
+
+        adxRejected: 0,
+
+        adxValidBuySetups: 0,
+
+        adxValidSellSetups: 0,
+
+
+        // =====================================================
+        // LEVERAGE
+        // =====================================================
+
         leverage,
 
 
-        // -----------------------------------------------------
+        // =====================================================
         // BUY
-        // -----------------------------------------------------
+        // =====================================================
 
         macd5Above: 0,
 
@@ -379,9 +456,9 @@ const enableSell =
         buyBreakout2: 0,
 
 
-        // -----------------------------------------------------
+        // =====================================================
         // SELL
-        // -----------------------------------------------------
+        // =====================================================
 
         macd5Below: 0,
 
@@ -402,9 +479,9 @@ const enableSell =
         sellBreakdown2: 0,
 
 
-        // -----------------------------------------------------
+        // =====================================================
         // GENERAL
-        // -----------------------------------------------------
+        // =====================================================
 
         cancelled: 0
     };
@@ -541,7 +618,36 @@ const enableSell =
 
 
         // =====================================================
-        // 20. MANAGE ACTIVE TRADE FIRST
+        // 20. ADX DEBUG VALUE
+        // =====================================================
+        //
+        // Count ADX values only when ADX has actually
+        // produced a valid numeric value.
+        //
+        // The filter itself is only applied when enableADX
+        // is TRUE.
+        //
+        // =====================================================
+
+        if (
+            Number.isFinite(candle.adx)
+        ) {
+
+            if (
+                candle.adx >= adxThreshold
+            ) {
+
+                debug.adxAboveThreshold++;
+
+            } else {
+
+                debug.adxBelowThreshold++;
+            }
+        }
+
+
+        // =====================================================
+        // 21. MANAGE ACTIVE TRADE FIRST
         // =====================================================
 
         if (activeTrade) {
@@ -797,7 +903,7 @@ const enableSell =
 
 
         // =====================================================
-        // 21. CHECK PENDING SETUP
+        // 22. CHECK PENDING SETUP
         // =====================================================
 
         if (pendingSetup) {
@@ -840,27 +946,6 @@ const enableSell =
                             entry +
                             risk * rr;
 
-
-                        // =================================================
-                        // RISK-BASED POSITION SIZE
-                        // =================================================
-                        //
-                        // Example:
-                        //
-                        // Capital = ₹2000
-                        // Risk = 1%
-                        //
-                        // Maximum risk = ₹20
-                        //
-                        // If price risk = $100
-                        //
-                        // Position size = $20 / $100
-                        //
-                        // Leverage determines required margin:
-                        //
-                        // Margin = Notional / Leverage
-                        //
-                        // =================================================
 
                         const capital =
                             Number(settings.capital);
@@ -911,6 +996,9 @@ const enableSell =
 
                             setupEMALow:
                                 pendingSetup.setupEMALow,
+
+                            setupADX:
+                                pendingSetup.setupADX,
 
                             setupMACD5:
                                 pendingSetup.setupMACD5,
@@ -1025,10 +1113,6 @@ const enableSell =
                             risk * rr;
 
 
-                        // =================================================
-                        // RISK-BASED POSITION SIZE
-                        // =================================================
-
                         const capital =
                             Number(settings.capital);
 
@@ -1078,6 +1162,9 @@ const enableSell =
 
                             setupEMALow:
                                 pendingSetup.setupEMALow,
+
+                            setupADX:
+                                pendingSetup.setupADX,
 
                             setupMACD5:
                                 pendingSetup.setupMACD5,
@@ -1192,7 +1279,7 @@ const enableSell =
 
 
         // =====================================================
-        // 22. FIND NEW BUY / SELL SETUP
+        // 23. FIND NEW BUY / SELL SETUP
         // =====================================================
 
         if (!pendingSetup) {
@@ -1200,191 +1287,316 @@ const enableSell =
             // =====================================================
             // BUY STRATEGY
             // =====================================================
-        
+
             if (
                 enableBuy === true &&
                 bothMACDAbove === true
             ) {
-        
+
                 const isGreen =
                     candle.close >
                     candle.open;
-        
-                if (isGreen) {
-        
-                    debug.green++;
-        
-                    const validEMAHigh =
-                        Number.isFinite(
-                            candle.emaHigh
+
+
+                if (!isGreen) {
+
+                    continue;
+                }
+
+
+                const adxPass =
+                    !enableADX ||
+                    (
+                        Number.isFinite(candle.adx) &&
+                        candle.adx >= adxThreshold
+                    );
+
+
+                // =================================================
+                // ADX REJECTION
+                // =================================================
+
+                if (
+                    enableADX &&
+                    !adxPass
+                ) {
+
+                    debug.adxRejected++;
+
+                    continue;
+                }
+
+
+                // =================================================
+                // ADX VALID BUY SETUP
+                // =================================================
+
+                if (
+                    enableADX &&
+                    adxPass
+                ) {
+
+                    debug.adxValidBuySetups++;
+                }
+
+
+                debug.green++;
+
+
+                const validEMAHigh =
+                    Number.isFinite(
+                        candle.emaHigh
+                    );
+
+
+                if (validEMAHigh) {
+
+                    const highAboveEMA =
+                        candle.high >
+                        candle.emaHigh;
+
+
+                    if (highAboveEMA) {
+
+                        debug.highAboveEMA++;
+
+                        debug.validBuySetups++;
+
+
+                        pendingSetup = {
+
+                            side: "BUY",
+
+                            setupTime:
+                                candle.time,
+
+                            setupHigh:
+                                candle.high,
+
+                            setupLow:
+                                candle.low,
+
+                            setupEMAHigh:
+                                candle.emaHigh,
+
+                            setupEMALow:
+                                candle.emaLow,
+
+                            setupADX:
+                                candle.adx,
+
+                            setupMACD5:
+                                candle.macd,
+
+                            setupSignal5:
+                                candle.signal,
+
+                            setupMACD15:
+                                previous15.macd,
+
+                            setupSignal15:
+                                previous15.signal,
+
+                            candleNumber: 1
+                        };
+
+
+                        console.log(
+                            "******** BUY SETUP CREATED ********"
                         );
-        
-                    if (validEMAHigh) {
-        
-                        const highAboveEMA =
-                            candle.high >
-                            candle.emaHigh;
-        
-                        if (highAboveEMA) {
-        
-                            debug.highAboveEMA++;
-        
-                            const lowTouchesEMA =
-                                candle.low <=
-                                candle.emaHigh;
-        
-                            if (lowTouchesEMA) {
-        
-                                debug.lowTouchesEMA++;
-        
-                                debug.validBuySetups++;
-        
-                                pendingSetup = {
-        
-                                    side: "BUY",
-        
-                                    setupTime:
-                                        candle.time,
-        
-                                    setupHigh:
-                                        candle.high,
-        
-                                    setupLow:
-                                        candle.low,
-        
-                                    setupEMAHigh:
-                                        candle.emaHigh,
-        
-                                    setupEMALow:
-                                        candle.emaLow,
-        
-                                    setupMACD5:
-                                        candle.macd,
-        
-                                    setupSignal5:
-                                        candle.signal,
-        
-                                    setupMACD15:
-                                        previous15.macd,
-        
-                                    setupSignal15:
-                                        previous15.signal,
-        
-                                    candleNumber: 1
-                                };
-        
-                                console.log(
-                                    "******** BUY SETUP CREATED ********"
-                                );
-        
-                                console.log(
-                                    "BUY ENABLED:",
-                                    enableBuy
-                                );
-        
-                                console.log(
-                                    "SELL ENABLED:",
-                                    enableSell
-                                );
-        
-                                continue;
-                            }
-                        }
+
+                        console.log(
+                            "ADX:",
+                            candle.adx
+                        );
+
+
+                        continue;
                     }
                 }
             }
-        
-        
+
+
             // =====================================================
             // SELL STRATEGY
             // =====================================================
-        
+
             if (
                 enableSell === true &&
                 bothMACDBelow === true
             ) {
-        
+
                 const isRed =
                     candle.close <
                     candle.open;
-        
+
+
                 if (isRed) {
-        
+
                     debug.red++;
-        
+
+
+                    // =================================================
+                    // ADX FILTER
+                    // =================================================
+
+                    const adxPass =
+                        !enableADX ||
+                        (
+                            Number.isFinite(candle.adx) &&
+                            candle.adx >= adxThreshold
+                        );
+
+
+                    // =================================================
+                    // ADX REJECTION
+                    // =================================================
+
+                    if (
+                        enableADX &&
+                        !adxPass
+                    ) {
+
+                        debug.adxRejected++;
+
+                        continue;
+                    }
+
+
+                    // =================================================
+                    // ADX VALID SELL SETUP
+                    // =================================================
+
+                    if (
+                        enableADX &&
+                        adxPass
+                    ) {
+
+                        debug.adxValidSellSetups++;
+                    }
+
+
+                    // =================================================
+                    // EMA LOW
+                    // =================================================
+
                     const validEMALow =
                         Number.isFinite(
                             candle.emaLow
                         );
-        
+
+
                     if (validEMALow) {
-        
+
+
+                        // =============================================
+                        // LOW < EMA LOW
+                        // =============================================
+
                         const lowBelowEMA =
                             candle.low <
                             candle.emaLow;
-        
+
+
                         if (lowBelowEMA) {
-        
+
                             debug.lowBelowEMA++;
-        
+
+
+                            // =============================================
+                            // HIGH >= EMA LOW
+                            // =============================================
+
                             const highTouchesEMA =
                                 candle.high >=
                                 candle.emaLow;
-        
+
+
                             if (highTouchesEMA) {
-        
+
                                 debug.highTouchesEMA++;
-        
+
                                 debug.validSellSetups++;
-        
+
+
                                 pendingSetup = {
-        
+
                                     side: "SELL",
-        
+
                                     setupTime:
                                         candle.time,
-        
+
                                     setupHigh:
                                         candle.high,
-        
+
                                     setupLow:
                                         candle.low,
-        
+
                                     setupEMAHigh:
                                         candle.emaHigh,
-        
+
                                     setupEMALow:
                                         candle.emaLow,
-        
+
+                                    setupADX:
+                                        candle.adx,
+
                                     setupMACD5:
                                         candle.macd,
-        
+
                                     setupSignal5:
                                         candle.signal,
-        
+
                                     setupMACD15:
                                         previous15.macd,
-        
+
                                     setupSignal15:
                                         previous15.signal,
-        
+
                                     candleNumber: 1
                                 };
-        
+
+
                                 console.log(
                                     "******** SELL SETUP CREATED ********"
                                 );
-        
+
                                 console.log(
                                     "BUY ENABLED:",
                                     enableBuy
                                 );
-        
+
                                 console.log(
                                     "SELL ENABLED:",
                                     enableSell
                                 );
-        
+
+                                console.log(
+                                    "ADX ENABLED:",
+                                    enableADX
+                                );
+
+                                console.log(
+                                    "ADX:",
+                                    candle.adx
+                                );
+
+                                console.log(
+                                    "ADX THRESHOLD:",
+                                    adxThreshold
+                                );
+
+                                console.log(
+                                    "SELL LOW:",
+                                    candle.low
+                                );
+
+                                console.log(
+                                    "EMA LOW:",
+                                    candle.emaLow
+                                );
+
+
                                 continue;
                             }
                         }
@@ -1396,7 +1608,7 @@ const enableSell =
 
 
     // =========================================================
-    // 23. RETURN
+    // 24. RETURN
     // =========================================================
 
     return {
@@ -1408,4 +1620,3 @@ const enableSell =
         debug
     };
 }
-
