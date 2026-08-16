@@ -7,16 +7,13 @@ export function backtest(candles, settings) {
     // 1. FILTER 5-MINUTE DATA
     // =========================================================
 
-    const allCandles = candles
-    .slice()
-    .sort((a, b) => a.time - b.time);
-
-// Only these candles are allowed to generate trades
-    const five = allCandles.filter(
-      (c) =>
-        c.time >= settings.start &&
-        c.time <= settings.end
-);
+    const five = candles
+        .filter(
+            (c) =>
+                c.time >= settings.start &&
+                c.time <= settings.end
+        )
+        .sort((a, b) => a.time - b.time);
 
     // =========================================================
     // EMPTY RESULT
@@ -66,30 +63,18 @@ export function backtest(candles, settings) {
     // 3. CALCULATE MACD
     // =========================================================
 
-    const allFiveMACD = macd(
-        allCandles,
+    const fiveMACD = macd(
+        five,
         settings.fast,
         settings.slow,
         settings.signal
     );
-    
-    const allFifteen = to15(allCandles);
-    
-    const allFifteenMACD = macd(
-        allFifteen,
+
+    const fifteenMACD = macd(
+        fifteen,
         settings.fast,
         settings.slow,
         settings.signal
-    );
-    
-    const allEmaHighValues = emaHigh(
-        allCandles,
-        settings.ema
-    );
-    
-    const allEmaLowValues = emaLow(
-        allCandles,
-        settings.ema
     );
 
     // =========================================================

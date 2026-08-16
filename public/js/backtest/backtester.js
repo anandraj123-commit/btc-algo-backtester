@@ -62,7 +62,6 @@ export function backtest(candles, settings) {
 
                 green: 0,
                 highAboveEMA: 0,
-                lowTouchesEMA: 0,
                 validBuySetups: 0,
 
                 buyBreakout1: 0,
@@ -74,7 +73,6 @@ export function backtest(candles, settings) {
 
                 red: 0,
                 lowBelowEMA: 0,
-                highTouchesEMA: 0,
                 validSellSetups: 0,
 
                 sellBreakdown1: 0,
@@ -101,10 +99,10 @@ export function backtest(candles, settings) {
     // =========================================================
 
     const enableBuy =
-    settings?.enableBuy === true;
+        settings?.enableBuy === true;
 
-const enableSell =
-    settings?.enableSell === true;
+    const enableSell =
+        settings?.enableSell === true;
 
 
     // =========================================================
@@ -1200,193 +1198,174 @@ const enableSell =
             // =====================================================
             // BUY STRATEGY
             // =====================================================
-        
+
             if (
                 enableBuy === true &&
                 bothMACDAbove === true
             ) {
-        
+
                 const isGreen =
                     candle.close >
                     candle.open;
-        
+
                 if (isGreen) {
-        
+
                     debug.green++;
-        
+
                     const validEMAHigh =
                         Number.isFinite(
                             candle.emaHigh
                         );
-        
+
                     if (validEMAHigh) {
-        
+
                         const highAboveEMA =
                             candle.high >
                             candle.emaHigh;
-        
+
                         if (highAboveEMA) {
-        
+
                             debug.highAboveEMA++;
-        
-                            const lowTouchesEMA =
-                                candle.low <=
-                                candle.emaHigh;
-        
-                            if (lowTouchesEMA) {
-        
-                                debug.lowTouchesEMA++;
-        
-                                debug.validBuySetups++;
-        
-                                pendingSetup = {
-        
-                                    side: "BUY",
-        
-                                    setupTime:
-                                        candle.time,
-        
-                                    setupHigh:
-                                        candle.high,
-        
-                                    setupLow:
-                                        candle.low,
-        
-                                    setupEMAHigh:
-                                        candle.emaHigh,
-        
-                                    setupEMALow:
-                                        candle.emaLow,
-        
-                                    setupMACD5:
-                                        candle.macd,
-        
-                                    setupSignal5:
-                                        candle.signal,
-        
-                                    setupMACD15:
-                                        previous15.macd,
-        
-                                    setupSignal15:
-                                        previous15.signal,
-        
-                                    candleNumber: 1
-                                };
-        
-                                console.log(
-                                    "******** BUY SETUP CREATED ********"
-                                );
-        
-                                console.log(
-                                    "BUY ENABLED:",
-                                    enableBuy
-                                );
-        
-                                console.log(
-                                    "SELL ENABLED:",
-                                    enableSell
-                                );
-        
-                                continue;
-                            }
+
+                            debug.validBuySetups++;
+
+                            pendingSetup = {
+
+                                side: "BUY",
+
+                                setupTime:
+                                    candle.time,
+
+                                setupHigh:
+                                    candle.high,
+
+                                setupLow:
+                                    candle.low,
+
+                                setupEMAHigh:
+                                    candle.emaHigh,
+
+                                setupEMALow:
+                                    candle.emaLow,
+
+                                setupMACD5:
+                                    candle.macd,
+
+                                setupSignal5:
+                                    candle.signal,
+
+                                setupMACD15:
+                                    previous15.macd,
+
+                                setupSignal15:
+                                    previous15.signal,
+
+                                candleNumber: 1
+                            };
+
+                            console.log(
+                                "******** BUY SETUP CREATED ********"
+                            );
+
+                            console.log(
+                                "BUY ENABLED:",
+                                enableBuy
+                            );
+
+                            console.log(
+                                "SELL ENABLED:",
+                                enableSell
+                            );
+
+                            continue;
                         }
                     }
                 }
             }
-        
-        
+
             // =====================================================
             // SELL STRATEGY
             // =====================================================
-        
+
             if (
                 enableSell === true &&
                 bothMACDBelow === true
             ) {
-        
+
                 const isRed =
                     candle.close <
                     candle.open;
-        
+
                 if (isRed) {
-        
+
                     debug.red++;
-        
+
                     const validEMALow =
                         Number.isFinite(
                             candle.emaLow
                         );
-        
+
                     if (validEMALow) {
-        
+
                         const lowBelowEMA =
                             candle.low <
                             candle.emaLow;
-        
+
                         if (lowBelowEMA) {
-        
+
                             debug.lowBelowEMA++;
-        
-                            const highTouchesEMA =
-                                candle.high >=
-                                candle.emaLow;
-        
-                            if (highTouchesEMA) {
-        
-                                debug.highTouchesEMA++;
-        
-                                debug.validSellSetups++;
-        
-                                pendingSetup = {
-        
-                                    side: "SELL",
-        
-                                    setupTime:
-                                        candle.time,
-        
-                                    setupHigh:
-                                        candle.high,
-        
-                                    setupLow:
-                                        candle.low,
-        
-                                    setupEMAHigh:
-                                        candle.emaHigh,
-        
-                                    setupEMALow:
-                                        candle.emaLow,
-        
-                                    setupMACD5:
-                                        candle.macd,
-        
-                                    setupSignal5:
-                                        candle.signal,
-        
-                                    setupMACD15:
-                                        previous15.macd,
-        
-                                    setupSignal15:
-                                        previous15.signal,
-        
-                                    candleNumber: 1
-                                };
-        
-                                console.log(
-                                    "******** SELL SETUP CREATED ********"
-                                );
-        
-                                console.log(
-                                    "BUY ENABLED:",
-                                    enableBuy
-                                );
-        
-                                console.log(
-                                    "SELL ENABLED:",
-                                    enableSell
-                                );
-        
-                                continue;
-                            }
+
+                            debug.validSellSetups++;
+
+                            pendingSetup = {
+
+                                side: "SELL",
+
+                                setupTime:
+                                    candle.time,
+
+                                setupHigh:
+                                    candle.high,
+
+                                setupLow:
+                                    candle.low,
+
+                                setupEMAHigh:
+                                    candle.emaHigh,
+
+                                setupEMALow:
+                                    candle.emaLow,
+
+                                setupMACD5:
+                                    candle.macd,
+
+                                setupSignal5:
+                                    candle.signal,
+
+                                setupMACD15:
+                                    previous15.macd,
+
+                                setupSignal15:
+                                    previous15.signal,
+
+                                candleNumber: 1
+                            };
+
+                            console.log(
+                                "******** SELL SETUP CREATED ********"
+                            );
+
+                            console.log(
+                                "BUY ENABLED:",
+                                enableBuy
+                            );
+
+                            console.log(
+                                "SELL ENABLED:",
+                                enableSell
+                            );
+
+                            continue;
                         }
                     }
                 }

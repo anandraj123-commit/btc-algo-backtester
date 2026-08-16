@@ -169,20 +169,12 @@ function initializeUI() {
     // BUY STRATEGY DEFAULT
     // ========================================================
 
-    if ($("buyStrategy")) {
-
-        $("buyStrategy").checked =
-            true;
+    if ($("enableBuy")) {
+        $("enableBuy").checked = true;
     }
-
-    // ========================================================
-    // SELL STRATEGY DEFAULT
-    // ========================================================
-
-    if ($("sellStrategy")) {
-
-        $("sellStrategy").checked =
-            true;
+    
+    if ($("enableSell")) {
+        $("enableSell").checked = true;
     }
 
     // ========================================================
@@ -252,28 +244,24 @@ function updateDataSourceUI() {
 function updateStrategyUI() {
 
     const buyEnabled =
-        $("buyStrategy")
-            ? $("buyStrategy").checked
+        $("enableBuy")
+            ? $("enableBuy").checked
             : true;
 
     const sellEnabled =
-        $("sellStrategy")
-            ? $("sellStrategy").checked
+        $("enableSell")
+            ? $("enableSell").checked
             : true;
 
     log(
         `BUY Strategy: ${
-            buyEnabled
-                ? "ON"
-                : "OFF"
+            buyEnabled ? "ON" : "OFF"
         }`
     );
 
     log(
         `SELL Strategy: ${
-            sellEnabled
-                ? "ON"
-                : "OFF"
+            sellEnabled ? "ON" : "OFF"
         }`
     );
 }
@@ -618,22 +606,53 @@ function getSettings() {
     // BUY / SELL STRATEGY
     // ========================================================
 
-    const buyElement =
-        $("enableBuy");
+// ========================================================
+// BUY / SELL STRATEGY
+// ========================================================
 
-    const sellElement =
-        $("enableSell");
+const buyElement =
+    $("enableBuy");
 
+const sellElement =
+    $("enableSell");
 
-    const enableBuy =
-        buyElement
-            ? buyElement.checked === true
-            : false;
+console.log("========== STRATEGY CHECKBOX DEBUG ==========");
 
-    const enableSell =
-        sellElement
-            ? sellElement.checked === true
-            : false;
+console.log(
+    "buyStrategy element:",
+    buyElement
+);
+
+console.log(
+    "sellStrategy element:",
+    sellElement
+);
+
+console.log(
+    "buyStrategy checked:",
+    buyElement?.checked
+);
+
+console.log(
+    "sellStrategy checked:",
+    sellElement?.checked
+);
+
+const enableBuy =
+    buyElement?.checked === true;
+
+const enableSell =
+    sellElement?.checked === true;
+
+console.log(
+    "FINAL enableBuy:",
+    enableBuy
+);
+
+console.log(
+    "FINAL enableSell:",
+    enableSell
+);
 
 
     // ========================================================
@@ -1670,20 +1689,42 @@ function resetApplication() {
     // RESET BUY
     // ========================================================
 
-    if ($("buyStrategy")) {
+    if ($("enableBuy")) {
 
-        $("buyStrategy").checked =
-            true;
+        $("enableBuy").addEventListener(
+            "change",
+            () => {
+    
+                log(
+                    `BUY Strategy: ${
+                        $("enableBuy").checked
+                            ? "ON"
+                            : "OFF"
+                    }`
+                );
+            }
+        );
     }
 
     // ========================================================
     // RESET SELL
     // ========================================================
 
-    if ($("sellStrategy")) {
+    if ($("enableSell")) {
 
-        $("sellStrategy").checked =
-            true;
+        $("enableSell").addEventListener(
+            "change",
+            () => {
+    
+                log(
+                    `SELL Strategy: ${
+                        $("enableSell").checked
+                            ? "ON"
+                            : "OFF"
+                    }`
+                );
+            }
+        );
     }
 
     // ========================================================
