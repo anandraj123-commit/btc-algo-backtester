@@ -802,374 +802,432 @@ const enableSell =
 
         if (pendingSetup) {
 
+           // =================================================
+                  // BUY PENDING SETUP
+           // =================================================
+
+if (
+    pendingSetup.side === "BUY"
+) {
+
+    const breakout =
+        candle.high >=
+        pendingSetup.setupHigh;
+
+
+    if (breakout) {
+
+        const entry =
+            pendingSetup.setupHigh;
+
+
+        // =================================================
+        // DYNAMIC STOP LOSS
+        // =================================================
+        //
+        // Candle 1 breakout:
+        // SL = lowest Low of:
+        // Setup Candle + Candle 1
+        //
+        // Candle 2 breakout:
+        // SL = lowest Low of:
+        // Setup Candle + Candle 1 + Candle 2
+        //
+        // =================================================
+
+        const sl =
+            Math.min(
+                pendingSetup.rangeLow,
+                candle.low
+            );
+
+
+        const risk =
+            entry - sl;
+
+
+        if (risk > 0) {
+
+            const rr =
+                Number(settings.rr);
+
+
+            const tp =
+                entry +
+                risk * rr;
+
 
             // =================================================
-            // BUY PENDING SETUP
+            // RISK-BASED POSITION SIZE
             // =================================================
+
+            const capital =
+                Number(settings.capital);
+
+
+            const riskPercent =
+                Number(settings.risk);
+
+
+            const riskAmount =
+                capital *
+                (
+                    riskPercent / 100
+                );
+
+
+            const positionSize =
+                riskAmount /
+                risk;
+
+
+            const notional =
+                positionSize *
+                entry;
+
+
+            const margin =
+                notional /
+                leverage;
+
+
+            activeTrade = {
+
+                side:
+                    "BUY",
+
+                setupTime:
+                    pendingSetup.setupTime,
+
+                setupHigh:
+                    pendingSetup.setupHigh,
+
+                setupLow:
+                    pendingSetup.setupLow,
+
+                setupEMAHigh:
+                    pendingSetup.setupEMAHigh,
+
+                setupEMALow:
+                    pendingSetup.setupEMALow,
+
+                setupMACD5:
+                    pendingSetup.setupMACD5,
+
+                setupSignal5:
+                    pendingSetup.setupSignal5,
+
+                setupMACD15:
+                    pendingSetup.setupMACD15,
+
+                setupSignal15:
+                    pendingSetup.setupSignal15,
+
+                entryTime:
+                    candle.time,
+
+                entry,
+
+                sl,
+
+                tp,
+
+                risk,
+
+                rr,
+
+                leverage,
+
+                riskAmount,
+
+                positionSize,
+
+                notional,
+
+                margin,
+
+                breakoutCandle:
+                    pendingSetup.candleNumber
+            };
+
 
             if (
-                pendingSetup.side === "BUY"
+                pendingSetup.candleNumber === 1
             ) {
 
-                const breakout =
-                    candle.high >=
-                    pendingSetup.setupHigh;
+                debug.buyBreakout1++;
 
-
-                if (breakout) {
-
-                    const entry =
-                        pendingSetup.setupHigh;
-
-
-                    const sl =
-                        pendingSetup.setupLow;
-
-
-                    const risk =
-                        entry - sl;
-
-
-                    if (risk > 0) {
-
-                        const rr =
-                            Number(settings.rr);
-
-
-                        const tp =
-                            entry +
-                            risk * rr;
-
-
-                        // =================================================
-                        // RISK-BASED POSITION SIZE
-                        // =================================================
-                        //
-                        // Example:
-                        //
-                        // Capital = ₹2000
-                        // Risk = 1%
-                        //
-                        // Maximum risk = ₹20
-                        //
-                        // If price risk = $100
-                        //
-                        // Position size = $20 / $100
-                        //
-                        // Leverage determines required margin:
-                        //
-                        // Margin = Notional / Leverage
-                        //
-                        // =================================================
-
-                        const capital =
-                            Number(settings.capital);
-
-
-                        const riskPercent =
-                            Number(settings.risk);
-
-
-                        const riskAmount =
-                            capital *
-                            (
-                                riskPercent / 100
-                            );
-
-
-                        const positionSize =
-                            riskAmount /
-                            risk;
-
-
-                        const notional =
-                            positionSize *
-                            entry;
-
-
-                        const margin =
-                            notional /
-                            leverage;
-
-
-                        activeTrade = {
-
-                            side:
-                                "BUY",
-
-                            setupTime:
-                                pendingSetup.setupTime,
-
-                            setupHigh:
-                                pendingSetup.setupHigh,
-
-                            setupLow:
-                                pendingSetup.setupLow,
-
-                            setupEMAHigh:
-                                pendingSetup.setupEMAHigh,
-
-                            setupEMALow:
-                                pendingSetup.setupEMALow,
-
-                            setupMACD5:
-                                pendingSetup.setupMACD5,
-
-                            setupSignal5:
-                                pendingSetup.setupSignal5,
-
-                            setupMACD15:
-                                pendingSetup.setupMACD15,
-
-                            setupSignal15:
-                                pendingSetup.setupSignal15,
-
-                            entryTime:
-                                candle.time,
-
-                            entry,
-
-                            sl,
-
-                            tp,
-
-                            risk,
-
-                            rr,
-
-                            leverage,
-
-                            riskAmount,
-
-                            positionSize,
-
-                            notional,
-
-                            margin,
-
-                            breakoutCandle:
-                                pendingSetup.candleNumber
-                        };
-
-
-                        if (
-                            pendingSetup.candleNumber ===
-                            1
-                        ) {
-
-                            debug.buyBreakout1++;
-                        }
-
-
-                        if (
-                            pendingSetup.candleNumber ===
-                            2
-                        ) {
-
-                            debug.buyBreakout2++;
-                        }
-
-
-                        pendingSetup =
-                            null;
-
-
-                        continue;
-                    }
-
-
-                    pendingSetup =
-                        null;
-
-
-                    continue;
-                }
             }
+
+
+            if (
+                pendingSetup.candleNumber === 2
+            ) {
+
+                debug.buyBreakout2++;
+
+            }
+
+
+            pendingSetup =
+                null;
+
+
+            continue;
+        }
+
+
+        pendingSetup =
+            null;
+
+
+        continue;
+    }
+}
 
 
             // =================================================
             // SELL PENDING SETUP
             // =================================================
 
+            // =================================================
+// SELL PENDING SETUP
+// =================================================
+
+if (
+    pendingSetup.side === "SELL"
+) {
+
+    const breakdown =
+        candle.low <=
+        pendingSetup.setupLow;
+
+
+    if (breakdown) {
+
+        const entry =
+            pendingSetup.setupLow;
+
+
+        // =================================================
+        // DYNAMIC STOP LOSS
+        // =================================================
+        //
+        // Candle 1 breakdown:
+        // SL = highest High of:
+        // Setup Candle + Candle 1
+        //
+        // Candle 2 breakdown:
+        // SL = highest High of:
+        // Setup Candle + Candle 1 + Candle 2
+        //
+        // =================================================
+
+        const sl =
+            Math.max(
+                pendingSetup.rangeHigh,
+                candle.high
+            );
+
+
+        const risk =
+            sl - entry;
+
+
+        if (risk > 0) {
+
+            const rr =
+                Number(settings.rr);
+
+
+            const tp =
+                entry -
+                risk * rr;
+
+
+            // =================================================
+            // RISK-BASED POSITION SIZE
+            // =================================================
+
+            const capital =
+                Number(settings.capital);
+
+
+            const riskPercent =
+                Number(settings.risk);
+
+
+            const riskAmount =
+                capital *
+                (
+                    riskPercent / 100
+                );
+
+
+            const positionSize =
+                riskAmount /
+                risk;
+
+
+            const notional =
+                positionSize *
+                entry;
+
+
+            const margin =
+                notional /
+                leverage;
+
+
+            activeTrade = {
+
+                side:
+                    "SELL",
+
+                setupTime:
+                    pendingSetup.setupTime,
+
+                setupHigh:
+                    pendingSetup.setupHigh,
+
+                setupLow:
+                    pendingSetup.setupLow,
+
+                setupEMAHigh:
+                    pendingSetup.setupEMAHigh,
+
+                setupEMALow:
+                    pendingSetup.setupEMALow,
+
+                setupMACD5:
+                    pendingSetup.setupMACD5,
+
+                setupSignal5:
+                    pendingSetup.setupSignal5,
+
+                setupMACD15:
+                    pendingSetup.setupMACD15,
+
+                setupSignal15:
+                    pendingSetup.setupSignal15,
+
+                entryTime:
+                    candle.time,
+
+                entry,
+
+                sl,
+
+                tp,
+
+                risk,
+
+                rr,
+
+                leverage,
+
+                riskAmount,
+
+                positionSize,
+
+                notional,
+
+                margin,
+
+                breakdownCandle:
+                    pendingSetup.candleNumber
+            };
+
+
             if (
-                pendingSetup.side === "SELL"
+                pendingSetup.candleNumber === 1
             ) {
 
-                const breakdown =
-                    candle.low <=
-                    pendingSetup.setupLow;
+                debug.sellBreakdown1++;
 
-
-                if (breakdown) {
-
-                    const entry =
-                        pendingSetup.setupLow;
-
-
-                    const sl =
-                        pendingSetup.setupHigh;
-
-
-                    const risk =
-                        sl - entry;
-
-
-                    if (risk > 0) {
-
-                        const rr =
-                            Number(settings.rr);
-
-
-                        const tp =
-                            entry -
-                            risk * rr;
-
-
-                        // =================================================
-                        // RISK-BASED POSITION SIZE
-                        // =================================================
-
-                        const capital =
-                            Number(settings.capital);
-
-
-                        const riskPercent =
-                            Number(settings.risk);
-
-
-                        const riskAmount =
-                            capital *
-                            (
-                                riskPercent / 100
-                            );
-
-
-                        const positionSize =
-                            riskAmount /
-                            risk;
-
-
-                        const notional =
-                            positionSize *
-                            entry;
-
-
-                        const margin =
-                            notional /
-                            leverage;
-
-
-                        activeTrade = {
-
-                            side:
-                                "SELL",
-
-                            setupTime:
-                                pendingSetup.setupTime,
-
-                            setupHigh:
-                                pendingSetup.setupHigh,
-
-                            setupLow:
-                                pendingSetup.setupLow,
-
-                            setupEMAHigh:
-                                pendingSetup.setupEMAHigh,
-
-                            setupEMALow:
-                                pendingSetup.setupEMALow,
-
-                            setupMACD5:
-                                pendingSetup.setupMACD5,
-
-                            setupSignal5:
-                                pendingSetup.setupSignal5,
-
-                            setupMACD15:
-                                pendingSetup.setupMACD15,
-
-                            setupSignal15:
-                                pendingSetup.setupSignal15,
-
-                            entryTime:
-                                candle.time,
-
-                            entry,
-
-                            sl,
-
-                            tp,
-
-                            risk,
-
-                            rr,
-
-                            leverage,
-
-                            riskAmount,
-
-                            positionSize,
-
-                            notional,
-
-                            margin,
-
-                            breakdownCandle:
-                                pendingSetup.candleNumber
-                        };
-
-
-                        if (
-                            pendingSetup.candleNumber ===
-                            1
-                        ) {
-
-                            debug.sellBreakdown1++;
-                        }
-
-
-                        if (
-                            pendingSetup.candleNumber ===
-                            2
-                        ) {
-
-                            debug.sellBreakdown2++;
-                        }
-
-
-                        pendingSetup =
-                            null;
-
-
-                        continue;
-                    }
-
-
-                    pendingSetup =
-                        null;
-
-
-                    continue;
-                }
             }
+
+
+            if (
+                pendingSetup.candleNumber === 2
+            ) {
+
+                debug.sellBreakdown2++;
+
+            }
+
+
+            pendingSetup =
+                null;
+
+
+            continue;
+        }
+
+
+        pendingSetup =
+            null;
+
+
+        continue;
+    }
+}
 
 
             // =================================================
             // MOVE CANDLE 1 → CANDLE 2
             // =================================================
 
-            if (
-                pendingSetup &&
-                pendingSetup.candleNumber ===
-                1
-            ) {
+            // =================================================
+// MOVE CANDLE 1 → CANDLE 2
+// =================================================
+//
+// Candle 1 did NOT break.
+//
+// Therefore its High/Low becomes part of the
+// SL calculation if Candle 2 breaks.
+//
+// =================================================
 
-                pendingSetup.candleNumber =
-                    2;
+if (
+    pendingSetup &&
+    pendingSetup.candleNumber === 1
+) {
+
+    // BUY:
+    // Keep the lowest Low seen so far.
+    if (
+        pendingSetup.side === "BUY"
+    ) {
+
+        pendingSetup.rangeLow =
+            Math.min(
+                pendingSetup.rangeLow,
+                candle.low
+            );
+    }
 
 
-                continue;
-            }
+    // SELL:
+    // Keep the highest High seen so far.
+    if (
+        pendingSetup.side === "SELL"
+    ) {
+
+        pendingSetup.rangeHigh =
+            Math.max(
+                pendingSetup.rangeHigh,
+                candle.high
+            );
+    }
+
+
+    pendingSetup.candleNumber =
+        2;
+
+
+    continue;
+}
 
 
             // =================================================
@@ -1257,6 +1315,12 @@ const enableSell =
         
                                     setupEMALow:
                                         candle.emaLow,
+                                    
+                                        rangeLow:
+                                        candle.low,
+                                    
+                                    rangeHigh:
+                                        candle.high,
         
                                     setupMACD5:
                                         candle.macd,
@@ -1349,6 +1413,13 @@ const enableSell =
         
                                     setupLow:
                                         candle.low,
+                                    
+                                    // Dynamic SL tracking
+    rangeLow:
+    candle.low,
+
+rangeHigh:
+    candle.high,
         
                                     setupEMAHigh:
                                         candle.emaHigh,
