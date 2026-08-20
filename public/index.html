@@ -19,7 +19,7 @@
     <script
         src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js">
     </script>
-   
+
 
     <!-- =====================================================
          MAIN CSS
@@ -415,6 +415,64 @@
 
                     </div>
 
+
+                </div>
+
+
+                <!-- =================================================
+                     DAILY CONSECUTIVE SL STOP
+                ================================================== -->
+
+                <div class="strategy-toggle-row">
+
+                    <!-- =================================================
+                         DAILY SL STOP TOGGLE
+                    ================================================== -->
+
+                    <div class="strategy-toggle">
+
+                        <span>
+                            Stop After Consecutive SL
+                        </span>
+
+                        <label class="switch">
+
+                            <input
+                                id="enableDailySLStop"
+                                type="checkbox"
+                            >
+
+                            <span class="slider"></span>
+
+                        </label>
+
+                        <span
+                            id="dailySLStatus"
+                            class="strategy-status"
+                        >
+                            OFF
+                        </span>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         MAX CONSECUTIVE SL
+                    ================================================== -->
+
+                    <label>
+
+                        Max Consecutive SL
+
+                        <input
+                            id="maxConsecutiveSL"
+                            type="number"
+                            value="2"
+                            min="1"
+                            step="1"
+                        >
+
+                    </label>
 
                 </div>
 
@@ -843,6 +901,23 @@
 
                 </div>
 
+
+                <!-- =================================================
+                     DAILY SL RULE
+                ================================================== -->
+
+                <div class="strategy-item">
+
+                    <strong>
+                        Daily SL Limit
+                    </strong>
+
+                    <span>
+                        Optional: Stop new trades after configured consecutive SLs
+                    </span>
+
+                </div>
+
             </div>
 
         </section>
@@ -997,7 +1072,7 @@
 
 
     <!-- =====================================================
-         BUY / SELL TOGGLE SCRIPT
+         BUY / SELL / DAILY SL TOGGLE SCRIPT
     ====================================================== -->
 
     <script>
@@ -1011,19 +1086,34 @@
                         "enableBuy"
                     );
 
+
                 const sellToggle =
                     document.getElementById(
                         "enableSell"
                     );
+
+
+                const dailySLToggle =
+                    document.getElementById(
+                        "enableDailySLStop"
+                    );
+
 
                 const buyStatus =
                     document.getElementById(
                         "buyStatus"
                     );
 
+
                 const sellStatus =
                     document.getElementById(
                         "sellStatus"
+                    );
+
+
+                const dailySLStatus =
+                    document.getElementById(
+                        "dailySLStatus"
                     );
 
 
@@ -1034,8 +1124,15 @@
                             ? "ON"
                             : "OFF";
 
+
                     sellStatus.textContent =
                         sellToggle.checked
+                            ? "ON"
+                            : "OFF";
+
+
+                    dailySLStatus.textContent =
+                        dailySLToggle.checked
                             ? "ON"
                             : "OFF";
 
@@ -1049,6 +1146,12 @@
 
 
                 sellToggle.addEventListener(
+                    "change",
+                    updateStrategyStatus
+                );
+
+
+                dailySLToggle.addEventListener(
                     "change",
                     updateStrategyStatus
                 );
