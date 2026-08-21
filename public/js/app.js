@@ -13,6 +13,7 @@ import { charts } from "./charts/charts.js";
 
 let data = [];
 
+
 // ============================================================
 // SHORTCUT
 // ============================================================
@@ -20,11 +21,12 @@ let data = [];
 const $ = (id) =>
     document.getElementById(id);
 
+
 // ============================================================
 // LOG
 // ============================================================
 
-function log(message) {
+function log(message = "") {
 
     const logBox = $("log");
 
@@ -40,6 +42,7 @@ function log(message) {
         logBox.scrollHeight;
 }
 
+
 // ============================================================
 // STATUS
 // ============================================================
@@ -50,9 +53,9 @@ function setStatus(status) {
 
     if (!element) return;
 
-    element.textContent =
-        status;
+    element.textContent = status;
 }
+
 
 // ============================================================
 // DEFAULT DATES
@@ -62,10 +65,12 @@ function setDefaultDates() {
 
     const now = new Date();
 
-    const start = new Date(
-        now.getTime() -
-        7 * 24 * 60 * 60 * 1000
-    );
+    const start =
+        new Date(
+            now.getTime() -
+            7 * 24 * 60 * 60 * 1000
+        );
+
 
     function formatDateTimeLocal(date) {
 
@@ -73,29 +78,37 @@ function setDefaultDates() {
             date.getFullYear();
 
         const month =
-            String(date.getMonth() + 1)
-                .padStart(2, "0");
+            String(
+                date.getMonth() + 1
+            ).padStart(2, "0");
 
         const day =
-            String(date.getDate())
-                .padStart(2, "0");
+            String(
+                date.getDate()
+            ).padStart(2, "0");
 
         const hours =
-            String(date.getHours())
-                .padStart(2, "0");
+            String(
+                date.getHours()
+            ).padStart(2, "0");
 
         const minutes =
-            String(date.getMinutes())
-                .padStart(2, "0");
+            String(
+                date.getMinutes()
+            ).padStart(2, "0");
 
-        return `${year}-${month}-${day}T${hours}:${minutes}`;
+        return (
+            `${year}-${month}-${day}T${hours}:${minutes}`
+        );
     }
+
 
     if ($("start")) {
 
         $("start").value =
             formatDateTimeLocal(start);
     }
+
 
     if ($("end")) {
 
@@ -104,70 +117,88 @@ function setDefaultDates() {
     }
 }
 
+
 // ============================================================
 // INITIAL UI
 // ============================================================
 
 function initializeUI() {
 
-    // ========================================================
-    // DEFAULT DATES
-    // ========================================================
-
     setDefaultDates();
+
 
     // ========================================================
     // SYMBOL
     // ========================================================
 
-    if ($("symbol") && !$("symbol").value) {
+    if (
+        $("symbol") &&
+        !$("symbol").value
+    ) {
 
         $("symbol").value =
             CONFIG.symbol;
     }
 
+
     // ========================================================
     // MACD FAST
     // ========================================================
 
-    if ($("fast") && !$("fast").value) {
+    if (
+        $("fast") &&
+        !$("fast").value
+    ) {
 
         $("fast").value =
             CONFIG.fast;
     }
 
+
     // ========================================================
     // MACD SLOW
     // ========================================================
 
-    if ($("slow") && !$("slow").value) {
+    if (
+        $("slow") &&
+        !$("slow").value
+    ) {
 
         $("slow").value =
             CONFIG.slow;
     }
 
+
     // ========================================================
     // MACD SIGNAL
     // ========================================================
 
-    if ($("signal") && !$("signal").value) {
+    if (
+        $("signal") &&
+        !$("signal").value
+    ) {
 
         $("signal").value =
             CONFIG.signal;
     }
 
+
     // ========================================================
     // EMA
     // ========================================================
 
-    if ($("ema") && !$("ema").value) {
+    if (
+        $("ema") &&
+        !$("ema").value
+    ) {
 
         $("ema").value =
             CONFIG.emaPeriod;
     }
 
+
     // ========================================================
-    // BUY STRATEGY DEFAULT
+    // BUY
     // ========================================================
 
     if ($("enableBuy")) {
@@ -176,8 +207,9 @@ function initializeUI() {
             true;
     }
 
+
     // ========================================================
-    // SELL STRATEGY DEFAULT
+    // SELL
     // ========================================================
 
     if ($("enableSell")) {
@@ -186,22 +218,26 @@ function initializeUI() {
             true;
     }
 
+
     // ========================================================
-    // LEVERAGE DEFAULT
+    // LEVERAGE
     // ========================================================
 
-    if ($("leverage") && !$("leverage").value) {
+    if (
+        $("leverage") &&
+        !$("leverage").value
+    ) {
 
         $("leverage").value =
             "200";
     }
 
-    updateDataSourceUI();
 
-    updateStrategyUI();
+    updateDataSourceUI();
 
     updateStrategyStatus();
 }
+
 
 // ============================================================
 // DATA SOURCE UI
@@ -217,6 +253,7 @@ function updateDataSourceUI() {
 
     const fetchButton =
         $("fetch");
+
 
     if (source === "csv") {
 
@@ -248,6 +285,7 @@ function updateDataSourceUI() {
     }
 }
 
+
 // ============================================================
 // STRATEGY STATUS
 // ============================================================
@@ -266,57 +304,41 @@ function updateStrategyStatus() {
     const sellStatus =
         $("sellStatus");
 
-    if (buyToggle && buyStatus) {
+
+    if (
+        buyToggle &&
+        buyStatus
+    ) {
 
         buyStatus.textContent =
             buyToggle.checked
                 ? "ON"
                 : "OFF";
+
+        buyStatus.classList.toggle(
+            "off",
+            !buyToggle.checked
+        );
     }
 
-    if (sellToggle && sellStatus) {
+
+    if (
+        sellToggle &&
+        sellStatus
+    ) {
 
         sellStatus.textContent =
             sellToggle.checked
                 ? "ON"
                 : "OFF";
+
+        sellStatus.classList.toggle(
+            "off",
+            !sellToggle.checked
+        );
     }
 }
 
-// ============================================================
-// STRATEGY UI / LOG
-// ============================================================
-
-function updateStrategyUI() {
-
-    const buyEnabled =
-        $("enableBuy")
-            ? $("enableBuy").checked
-            : true;
-
-    const sellEnabled =
-        $("enableSell")
-            ? $("enableSell").checked
-            : true;
-
-    updateStrategyStatus();
-
-    log(
-        `BUY Strategy: ${
-            buyEnabled
-                ? "ON"
-                : "OFF"
-        }`
-    );
-
-    log(
-        `SELL Strategy: ${
-            sellEnabled
-                ? "ON"
-                : "OFF"
-        }`
-    );
-}
 
 // ============================================================
 // FORMAT NUMBER
@@ -332,8 +354,10 @@ function formatNumber(
             Number(value)
         )
     ) {
+
         return "-";
     }
+
 
     return Number(value)
         .toLocaleString(
@@ -348,6 +372,7 @@ function formatNumber(
         );
 }
 
+
 // ============================================================
 // FORMAT PRICE
 // ============================================================
@@ -360,6 +385,7 @@ function formatPrice(value) {
     );
 }
 
+
 // ============================================================
 // FORMAT DATE/TIME
 // ============================================================
@@ -371,13 +397,94 @@ function formatDateTime(timestamp) {
         timestamp === undefined ||
         timestamp === ""
     ) {
+
         return "-";
     }
 
+
+    const numeric =
+        Number(timestamp);
+
+
+    if (
+        !Number.isFinite(numeric)
+    ) {
+
+        return "-";
+    }
+
+
     return new Date(
-        Number(timestamp) * 1000
+        numeric * 1000
     ).toLocaleString();
 }
+
+
+// ============================================================
+// FORMAT DURATION
+// ============================================================
+
+function formatDuration(seconds) {
+
+    if (
+        !Number.isFinite(
+            Number(seconds)
+        ) ||
+        Number(seconds) <= 0
+    ) {
+
+        return "-";
+    }
+
+
+    const totalSeconds =
+        Math.floor(
+            Number(seconds)
+        );
+
+
+    const days =
+        Math.floor(
+            totalSeconds /
+            86400
+        );
+
+
+    const hours =
+        Math.floor(
+            (
+                totalSeconds %
+                86400
+            ) /
+            3600
+        );
+
+
+    const minutes =
+        Math.floor(
+            (
+                totalSeconds %
+                3600
+            ) /
+            60
+        );
+
+
+    if (days > 0) {
+
+        return `${days}d ${hours}h ${minutes}m`;
+    }
+
+
+    if (hours > 0) {
+
+        return `${hours}h ${minutes}m`;
+    }
+
+
+    return `${minutes}m`;
+}
+
 
 // ============================================================
 // CSV FILE
@@ -394,19 +501,22 @@ async function handleCSVFile(event) {
             return;
         }
 
-        setStatus(
-            "LOADING CSV"
-        );
+
+        setStatus("LOADING CSV");
+
 
         log(
             `Loading CSV: ${file.name}`
         );
 
+
         const text =
             await file.text();
 
+
         data =
             csv(text);
+
 
         if (!data.length) {
 
@@ -415,11 +525,15 @@ async function handleCSVFile(event) {
             );
         }
 
+
         const first =
             data[0];
 
         const last =
-            data[data.length - 1];
+            data[
+                data.length - 1
+            ];
+
 
         if ($("info")) {
 
@@ -427,37 +541,45 @@ async function handleCSVFile(event) {
                 `${data.length.toLocaleString()} 5m candles loaded from CSV`;
         }
 
+
         log(
             `Loaded ${data.length.toLocaleString()} candles`
         );
 
-        log(
-            `Data start: ${formatDateTime(first.time)}`
-        );
 
         log(
-            `Data end: ${formatDateTime(last.time)}`
+            `Data start: ${
+                formatDateTime(first.time)
+            }`
         );
 
-        setStatus(
-            "DATA READY"
+
+        log(
+            `Data end: ${
+                formatDateTime(last.time)
+            }`
         );
+
+
+        setStatus("DATA READY");
 
     } catch (error) {
 
-        setStatus(
-            "ERROR"
-        );
+        setStatus("ERROR");
+
 
         log(
             `CSV ERROR: ${error.message}`
         );
 
+
         console.error(
+            "CSV error:",
             error
         );
     }
 }
+
 
 // ============================================================
 // FETCH DELTA DATA
@@ -467,28 +589,30 @@ async function fetchDeltaData() {
 
     try {
 
-        setStatus(
-            "FETCHING"
-        );
+        setStatus("FETCHING");
+
 
         log("");
-        log("================================");
-        log("DELTA DATA FETCH");
+
         log("================================");
 
-        log(
-            "Starting Delta historical data request..."
-        );
+        log("DELTA DATA FETCH");
+
+        log("================================");
+
 
         const symbol =
             $("symbol")?.value ||
             CONFIG.symbol;
 
+
         const startValue =
             $("start")?.value;
 
+
         const endValue =
             $("end")?.value;
+
 
         if (!startValue) {
 
@@ -497,6 +621,7 @@ async function fetchDeltaData() {
             );
         }
 
+
         if (!endValue) {
 
             throw new Error(
@@ -504,11 +629,18 @@ async function fetchDeltaData() {
             );
         }
 
+
         const startDate =
-            new Date(startValue);
+            new Date(
+                startValue
+            );
+
 
         const endDate =
-            new Date(endValue);
+            new Date(
+                endValue
+            );
+
 
         if (
             Number.isNaN(
@@ -521,6 +653,7 @@ async function fetchDeltaData() {
             );
         }
 
+
         if (
             Number.isNaN(
                 endDate.getTime()
@@ -532,6 +665,7 @@ async function fetchDeltaData() {
             );
         }
 
+
         if (
             endDate <= startDate
         ) {
@@ -541,11 +675,13 @@ async function fetchDeltaData() {
             );
         }
 
+
         const start =
             Math.floor(
                 startDate.getTime() /
                 1000
             );
+
 
         const end =
             Math.floor(
@@ -553,33 +689,30 @@ async function fetchDeltaData() {
                 1000
             );
 
+
         log(
             `Symbol: ${symbol}`
         );
 
-        log(
-            `Start timestamp: ${start}`
-        );
 
         log(
-            `End timestamp: ${end}`
+            `Start: ${
+                formatDateTime(start)
+            }`
         );
+
 
         log(
-            `Start: ${formatDateTime(start)}`
+            `End: ${
+                formatDateTime(end)
+            }`
         );
+
 
         log(
-            `End: ${formatDateTime(end)}`
+            "Fetching Delta historical candles..."
         );
 
-        log(
-            "Calling fetchBatches()..."
-        );
-
-        // ====================================================
-        // FETCH DATA
-        // ====================================================
 
         const fetchedData =
             await fetchBatches({
@@ -588,9 +721,6 @@ async function fetchDeltaData() {
                 end
             });
 
-        // ====================================================
-        // CHECK RESPONSE
-        // ====================================================
 
         if (
             !Array.isArray(
@@ -599,15 +729,10 @@ async function fetchDeltaData() {
         ) {
 
             throw new Error(
-                "Delta fetch did not return an array of candles."
+                "Delta fetch did not return an array."
             );
         }
 
-        log(
-            `Raw Delta candles received: ${
-                fetchedData.length.toLocaleString()
-            }`
-        );
 
         if (!fetchedData.length) {
 
@@ -616,12 +741,21 @@ async function fetchDeltaData() {
             );
         }
 
+
+        log(
+            `Raw candles received: ${
+                fetchedData.length.toLocaleString()
+            }`
+        );
+
+
         // ====================================================
         // REMOVE DUPLICATES
         // ====================================================
 
         const unique =
             new Map();
+
 
         for (
             const candle of fetchedData
@@ -634,11 +768,12 @@ async function fetchDeltaData() {
             ) {
 
                 unique.set(
-                    candle.time,
+                    Number(candle.time),
                     candle
                 );
             }
         }
+
 
         data =
             [...unique.values()]
@@ -648,22 +783,23 @@ async function fetchDeltaData() {
                         Number(b.time)
                 );
 
-        // ====================================================
-        // FINAL DATA CHECK
-        // ====================================================
 
         if (!data.length) {
 
             throw new Error(
-                "Delta data was received, but no valid candles were found."
+                "No valid candles found."
             );
         }
+
 
         const first =
             data[0];
 
         const last =
-            data[data.length - 1];
+            data[
+                data.length - 1
+            ];
+
 
         if ($("info")) {
 
@@ -671,37 +807,40 @@ async function fetchDeltaData() {
                 `${data.length.toLocaleString()} 5m candles loaded from Delta`;
         }
 
+
         log(
-            `Successfully loaded ${
+            `Loaded ${
                 data.length.toLocaleString()
-            } unique candles`
+            } unique 5m candles`
         );
+
 
         log(
-            `Actual data start: ${formatDateTime(first.time)}`
+            `Actual start: ${
+                formatDateTime(first.time)
+            }`
         );
+
 
         log(
-            `Actual data end: ${formatDateTime(last.time)}`
+            `Actual end: ${
+                formatDateTime(last.time)
+            }`
         );
 
-        log(
-            "Delta data fetch completed successfully."
-        );
 
-        setStatus(
-            "DATA READY"
-        );
+        setStatus("DATA READY");
+
 
     } catch (error) {
 
-        setStatus(
-            "ERROR"
-        );
+        setStatus("ERROR");
+
 
         log(
             `DELTA ERROR: ${error.message}`
         );
+
 
         console.error(
             "Delta fetch error:",
@@ -710,15 +849,12 @@ async function fetchDeltaData() {
     }
 }
 
+
 // ============================================================
 // BUILD SETTINGS
 // ============================================================
 
 function getSettings() {
-
-    // ========================================================
-    // DATE RANGE
-    // ========================================================
 
     const startElement =
         $("start");
@@ -726,8 +862,9 @@ function getSettings() {
     const endElement =
         $("end");
 
+
     const start =
-        startElement
+        startElement?.value
             ? Math.floor(
                 new Date(
                     startElement.value
@@ -736,8 +873,9 @@ function getSettings() {
             )
             : 0;
 
+
     const end =
-        endElement
+        endElement?.value
             ? Math.floor(
                 new Date(
                     endElement.value
@@ -746,133 +884,122 @@ function getSettings() {
             )
             : 0;
 
-    // ========================================================
-    // BUY / SELL STRATEGY
-    // ========================================================
 
-    const buyElement =
-        $("enableBuy");
-
-    const sellElement =
-        $("enableSell");
+    // ========================================================
+    // STRATEGY
+    // ========================================================
 
     const enableBuy =
-        buyElement
-            ? buyElement.checked === true
+        $("enableBuy")
+            ? $("enableBuy").checked === true
             : false;
 
+
     const enableSell =
-        sellElement
-            ? sellElement.checked === true
+        $("enableSell")
+            ? $("enableSell").checked === true
             : false;
+
 
     // ========================================================
     // CAPITAL
     // ========================================================
 
-    const capitalElement =
-        $("capital");
-
     const capital =
-        capitalElement
+        $("capital")
             ? Number(
-                capitalElement.value
+                $("capital").value
             )
             : 0;
+
 
     // ========================================================
     // RISK
     // ========================================================
 
-    const riskElement =
-        $("risk");
-
     const risk =
-        riskElement
+        $("risk")
             ? Number(
-                riskElement.value
+                $("risk").value
             )
             : 0;
+
 
     // ========================================================
     // LEVERAGE
     // ========================================================
 
-    const leverageElement =
-        $("leverage");
-
     const leverage =
-        leverageElement
+        $("leverage")
             ? Number(
-                leverageElement.value
+                $("leverage").value
             )
             : 1;
 
-    // ========================================================
-    // RISK / REWARD
-    // ========================================================
 
-    const rrElement =
-        $("rr");
+    // ========================================================
+    // RR
+    // ========================================================
 
     const rr =
-        rrElement
+        $("rr")
             ? Number(
-                rrElement.value
+                $("rr").value
             )
             : 0;
+
 
     // ========================================================
     // MACD
     // ========================================================
 
-    const fastElement =
-        $("fast");
-
-    const slowElement =
-        $("slow");
-
-    const signalElement =
-        $("signal");
-
     const fast =
-        fastElement
+        $("fast")
             ? Number(
-                fastElement.value
+                $("fast").value
             )
             : 12;
 
+
     const slow =
-        slowElement
+        $("slow")
             ? Number(
-                slowElement.value
+                $("slow").value
             )
             : 26;
 
+
     const signal =
-        signalElement
+        $("signal")
             ? Number(
-                signalElement.value
+                $("signal").value
             )
             : 9;
+
 
     // ========================================================
     // EMA
     // ========================================================
 
-    const emaElement =
-        $("ema");
-
     const ema =
-        emaElement
+        $("ema")
             ? Number(
-                emaElement.value
+                $("ema").value
             )
             : 9;
 
+
     // ========================================================
-    // FINAL SETTINGS
+    // LOCAL LOOKBACK
     // ========================================================
+
+    const localLookback =
+        $("localLookback")
+            ? Number(
+                $("localLookback").value
+            )
+            : 20;
+
 
     const settings = {
 
@@ -896,76 +1023,30 @@ function getSettings() {
 
         ema,
 
+        localLookback,
+
         enableBuy,
 
         enableSell
     };
 
-    // ========================================================
-    // DEBUG
-    // ========================================================
 
     console.log(
-        "========== GET SETTINGS =========="
+        "========== FINAL SETTINGS =========="
     );
 
-    console.log(
-        "BUY checkbox:",
-        buyElement
-    );
+    console.log(settings);
 
-    console.log(
-        "SELL checkbox:",
-        sellElement
-    );
-
-    console.log(
-        "BUY Strategy:",
-        enableBuy
-            ? "ON"
-            : "OFF"
-    );
-
-    console.log(
-        "SELL Strategy:",
-        enableSell
-            ? "ON"
-            : "OFF"
-    );
-
-    console.log(
-        "FINAL SETTINGS:",
-        settings
-    );
 
     return settings;
 }
+
 
 // ============================================================
 // VALIDATE SETTINGS
 // ============================================================
 
 function validateSettings(settings) {
-
-    console.log(
-        "========== VALIDATING SETTINGS =========="
-    );
-
-    console.log(
-        "enableBuy:",
-        settings.enableBuy,
-        typeof settings.enableBuy
-    );
-
-    console.log(
-        "enableSell:",
-        settings.enableSell,
-        typeof settings.enableSell
-    );
-
-    // ========================================================
-    // AT LEAST ONE STRATEGY MUST BE ENABLED
-    // ========================================================
 
     if (
         settings.enableBuy !== true &&
@@ -977,9 +1058,6 @@ function validateSettings(settings) {
         );
     }
 
-    // ========================================================
-    // CAPITAL
-    // ========================================================
 
     if (
         !Number.isFinite(
@@ -993,9 +1071,6 @@ function validateSettings(settings) {
         );
     }
 
-    // ========================================================
-    // RISK
-    // ========================================================
 
     if (
         !Number.isFinite(
@@ -1009,9 +1084,6 @@ function validateSettings(settings) {
         );
     }
 
-    // ========================================================
-    // RR
-    // ========================================================
 
     if (
         !Number.isFinite(
@@ -1025,9 +1097,6 @@ function validateSettings(settings) {
         );
     }
 
-    // ========================================================
-    // LEVERAGE
-    // ========================================================
 
     if (
         !Number.isFinite(
@@ -1040,7 +1109,46 @@ function validateSettings(settings) {
             "Leverage must be greater than 0."
         );
     }
+
+
+    if (
+        !Number.isFinite(
+            settings.ema
+        ) ||
+        settings.ema <= 0
+    ) {
+
+        throw new Error(
+            "EMA period must be greater than 0."
+        );
+    }
+
+
+    if (
+        !Number.isFinite(
+            settings.localLookback
+        ) ||
+        settings.localLookback < 3
+    ) {
+
+        throw new Error(
+            "Local swing lookback must be at least 3."
+        );
+    }
+
+
+    if (
+        settings.start &&
+        settings.end &&
+        settings.end <= settings.start
+    ) {
+
+        throw new Error(
+            "Backtest end date must be after start date."
+        );
+    }
 }
+
 
 // ============================================================
 // RENDER METRICS
@@ -1051,9 +1159,11 @@ function renderMetrics(result) {
     const metrics =
         $("metrics");
 
+
     if (!metrics) {
         return;
     }
+
 
     const items = [
 
@@ -1064,18 +1174,31 @@ function renderMetrics(result) {
 
         [
             "Wins",
-            result.w
+            result.wins
         ],
 
         [
             "Losses",
-            result.l
+            result.losses
+        ],
+
+        [
+            "Breakeven",
+            result.breakeven
         ],
 
         [
             "Win Rate",
             `${formatNumber(
                 result.winRate,
+                2
+            )}%`
+        ],
+
+        [
+            "Loss Rate",
+            `${formatNumber(
+                result.lossRate,
                 2
             )}%`
         ],
@@ -1089,6 +1212,14 @@ function renderMetrics(result) {
         ],
 
         [
+            "Expectancy",
+            `${formatNumber(
+                result.expectancyR,
+                3
+            )}R`
+        ],
+
+        [
             "P&L",
             `₹${formatNumber(
                 result.pnl,
@@ -1097,12 +1228,20 @@ function renderMetrics(result) {
         ],
 
         [
+            "Return",
+            `${formatNumber(
+                result.returnPct,
+                2
+            )}%`
+        ],
+
+        [
             "Profit Factor",
             Number.isFinite(
-                result.pf
+                result.profitFactor
             )
                 ? formatNumber(
-                    result.pf,
+                    result.profitFactor,
                     2
                 )
                 : "∞"
@@ -1114,8 +1253,35 @@ function renderMetrics(result) {
                 result.maxDD,
                 2
             )}%`
+        ],
+
+        [
+            "Max DD ₹",
+            `₹${formatNumber(
+                result.maxDrawdownAmount,
+                2
+            )}`
+        ],
+
+        [
+            "Recovery Factor",
+            formatNumber(
+                result.recovery,
+                2
+            )
+        ],
+
+        [
+            "Max Win Streak",
+            result.maxWinStreak
+        ],
+
+        [
+            "Max Loss Streak",
+            result.maxLossStreak
         ]
     ];
+
 
     metrics.innerHTML =
         items
@@ -1137,6 +1303,145 @@ function renderMetrics(result) {
             .join("");
 }
 
+
+// ============================================================
+// RENDER DRAWDOWN
+// ============================================================
+
+function renderDrawdownStats(result) {
+
+    log("");
+
+    log("--------------------------------");
+
+    log("DRAWDOWN ANALYSIS");
+
+    log("--------------------------------");
+
+
+    log(
+        `Maximum Drawdown: ${
+            formatNumber(
+                result.maxDD,
+                2
+            )
+        }%`
+    );
+
+
+    log(
+        `Maximum Drawdown Amount: ₹${
+            formatNumber(
+                result.maxDrawdownAmount,
+                2
+            )
+        }`
+    );
+
+
+    log(
+        `Peak Equity Before Max DD: ₹${
+            formatNumber(
+                result.maxDrawdownPeakEquity,
+                2
+            )
+        }`
+    );
+
+
+    log(
+        `Trough Equity: ₹${
+            formatNumber(
+                result.maxDrawdownTroughEquity,
+                2
+            )
+        }`
+    );
+
+
+    log(
+        `Drawdown Start: ${
+            formatDateTime(
+                result.maxDrawdownStart
+            )
+        }`
+    );
+
+
+    log(
+        `Drawdown Bottom: ${
+            formatDateTime(
+                result.maxDrawdownEnd
+            )
+        }`
+    );
+
+
+    log(
+        `Longest Drawdown Duration: ${
+            formatDuration(
+                result.longestDrawdownDuration
+            )
+        }`
+    );
+
+
+    if (
+        result.longestDrawdownStart !== null
+    ) {
+
+        log(
+            `Longest DD Start: ${
+                formatDateTime(
+                    result.longestDrawdownStart
+                )
+            }`
+        );
+    }
+
+
+    if (
+        result.longestDrawdownEnd !== null
+    ) {
+
+        log(
+            `Longest DD Recovery: ${
+                formatDateTime(
+                    result.longestDrawdownEnd
+                )
+            }`
+        );
+    }
+
+
+    if (
+        result.currentDrawdownDuration > 0
+    ) {
+
+        log(
+            `Current Unrecovered DD Duration: ${
+                formatDuration(
+                    result.currentDrawdownDuration
+                )
+            }`
+        );
+    }
+
+
+    log(
+        `Recovery Factor: ${
+            formatNumber(
+                result.recovery,
+                2
+            )
+        }`
+    );
+
+
+    log("--------------------------------");
+}
+
+
 // ============================================================
 // RENDER DEBUG
 // ============================================================
@@ -1144,63 +1449,162 @@ function renderMetrics(result) {
 function renderDebug(debug) {
 
     log("");
+
     log("--------------------------------");
+
     log("STRATEGY DEBUG");
+
     log("--------------------------------");
+
 
     // ========================================================
     // GENERAL
     // ========================================================
 
     log(
-        `5M candles: ${
+        `Historical 5M candles: ${
+            debug.totalHistorical?.toLocaleString() ?? 0
+        }`
+    );
+
+
+    log(
+        `Backtest 5M candles: ${
             debug.total5m?.toLocaleString() ?? 0
         }`
     );
+
+
+    log(
+        `BUY enabled: ${
+            debug.buyEnabled
+                ? "YES"
+                : "NO"
+        }`
+    );
+
+
+    log(
+        `SELL enabled: ${
+            debug.sellEnabled
+                ? "YES"
+                : "NO"
+        }`
+    );
+
+
+    log(
+        `Leverage: ${
+            debug.leverage ?? "-"
+        }×`
+    );
+
+
+    // ========================================================
+    // 15M TREND
+    // ========================================================
+
+    log("");
+
+    log("15M TREND FILTER");
+
+    log("--------------------------------");
+
+
+    log(
+        `15M Bullish EMA50 trend: ${
+            debug.trendBullish?.toLocaleString() ?? 0
+        }`
+    );
+
+
+    log(
+        `15M Bearish EMA50 trend: ${
+            debug.trendBearish?.toLocaleString() ?? 0
+        }`
+    );
+
+
+    log(
+        `15M MACD Bullish: ${
+            debug.macdBullish?.toLocaleString() ?? 0
+        }`
+    );
+
+
+    log(
+        `15M MACD Bearish: ${
+            debug.macdBearish?.toLocaleString() ?? 0
+        }`
+    );
+
+
+    log(
+        `Valid BUY 15M trend: ${
+            debug.longTrend?.toLocaleString() ?? 0
+        }`
+    );
+
+
+    log(
+        `Valid SELL 15M trend: ${
+            debug.shortTrend?.toLocaleString() ?? 0
+        }`
+    );
+
 
     // ========================================================
     // BUY
     // ========================================================
 
     log("");
+
     log("BUY STRATEGY");
+
     log("--------------------------------");
 
+
     log(
-        `5M MACD > Signal: ${
-            debug.macd5Above?.toLocaleString() ?? 0
+        `BUY trend candidates: ${
+            debug.buyTrendCandidates?.toLocaleString() ?? 0
         }`
     );
 
+
     log(
-        `15M MACD > Signal: ${
-            debug.macd15Above?.toLocaleString() ?? 0
+        `Bullish candles: ${
+            debug.buyBullish?.toLocaleString() ?? 0
         }`
     );
 
+
     log(
-        `Both BUY MACD conditions: ${
-            debug.bothMACDAbove?.toLocaleString() ?? 0
+        `Previous local lows found: ${
+            debug.localLowFound?.toLocaleString() ?? 0
         }`
     );
 
+
     log(
-        `Green candles: ${
-            debug.green?.toLocaleString() ?? 0
+        `Liquidity low sweeps: ${
+            debug.liquidityLowSweeps?.toLocaleString() ?? 0
         }`
     );
 
+
     log(
-        `High > EMA High: ${
-            debug.highAboveEMA?.toLocaleString() ?? 0
+        `Closed back above sweep: ${
+            debug.closeBackAboveSweep?.toLocaleString() ?? 0
         }`
     );
 
+
     log(
-        `Low <= EMA High: ${
-            debug.lowTouchesEMA?.toLocaleString() ?? 0
+        `EMA High reclaim: ${
+            debug.buyEMAReclaim?.toLocaleString() ?? 0
         }`
     );
+
 
     log(
         `Valid BUY setups: ${
@@ -1208,61 +1612,73 @@ function renderDebug(debug) {
         }`
     );
 
+
     log(
-        `BUY breakout Candle 1: ${
+        `BUY breakout candle 1: ${
             debug.buyBreakout1?.toLocaleString() ?? 0
         }`
     );
 
+
     log(
-        `BUY breakout Candle 2: ${
+        `BUY breakout candle 2: ${
             debug.buyBreakout2?.toLocaleString() ?? 0
         }`
     );
+
 
     // ========================================================
     // SELL
     // ========================================================
 
     log("");
+
     log("SELL STRATEGY");
+
     log("--------------------------------");
 
+
     log(
-        `5M MACD < Signal: ${
-            debug.macd5Below?.toLocaleString() ?? 0
+        `SELL trend candidates: ${
+            debug.sellTrendCandidates?.toLocaleString() ?? 0
         }`
     );
 
+
     log(
-        `15M MACD < Signal: ${
-            debug.macd15Below?.toLocaleString() ?? 0
+        `Bearish candles: ${
+            debug.sellBearish?.toLocaleString() ?? 0
         }`
     );
 
+
     log(
-        `Both SELL MACD conditions: ${
-            debug.bothMACDBelow?.toLocaleString() ?? 0
+        `Previous local highs found: ${
+            debug.localHighFound?.toLocaleString() ?? 0
         }`
     );
 
+
     log(
-        `Red candles: ${
-            debug.red?.toLocaleString() ?? 0
+        `Liquidity high sweeps: ${
+            debug.liquidityHighSweeps?.toLocaleString() ?? 0
         }`
     );
 
+
     log(
-        `Low < EMA Low: ${
-            debug.lowBelowEMA?.toLocaleString() ?? 0
+        `Closed back below sweep: ${
+            debug.closeBackBelowSweep?.toLocaleString() ?? 0
         }`
     );
 
+
     log(
-        `High >= EMA Low: ${
-            debug.highTouchesEMA?.toLocaleString() ?? 0
+        `EMA Low reclaim: ${
+            debug.sellEMAReclaim?.toLocaleString() ?? 0
         }`
     );
+
 
     log(
         `Valid SELL setups: ${
@@ -1270,25 +1686,31 @@ function renderDebug(debug) {
         }`
     );
 
+
     log(
-        `SELL breakdown Candle 1: ${
+        `SELL breakdown candle 1: ${
             debug.sellBreakdown1?.toLocaleString() ?? 0
         }`
     );
 
+
     log(
-        `SELL breakdown Candle 2: ${
+        `SELL breakdown candle 2: ${
             debug.sellBreakdown2?.toLocaleString() ?? 0
         }`
     );
 
+
     // ========================================================
-    // GENERAL
+    // TRADE MANAGEMENT
     // ========================================================
 
     log("");
-    log("GENERAL");
+
+    log("TRADE MANAGEMENT");
+
     log("--------------------------------");
+
 
     log(
         `Cancelled setups: ${
@@ -1296,8 +1718,20 @@ function renderDebug(debug) {
         }`
     );
 
+
+    log(
+        "Rule: Only ONE active trade at a time."
+    );
+
+
+    log(
+        "New trades are blocked until SL or TP."
+    );
+
+
     log("--------------------------------");
 }
+
 
 // ============================================================
 // RENDER TRADES
@@ -1308,25 +1742,28 @@ function renderTrades(trades) {
     const table =
         $("trades");
 
+
     if (!table) {
         return;
     }
 
+
     if (
-        !trades ||
+        !Array.isArray(trades) ||
         !trades.length
     ) {
 
         table.innerHTML = `
             <tr>
                 <td colspan="10">
-                    No trades found.
+                    No completed trades found.
                 </td>
             </tr>
         `;
 
         return;
     }
+
 
     table.innerHTML =
         trades
@@ -1336,12 +1773,16 @@ function renderTrades(trades) {
                     const resultClass =
                         trade.result === "TP"
                             ? "color: #65e6a2;"
-                            : "color: #ff7070;";
+                            : trade.result === "SL"
+                                ? "color: #ff7070;"
+                                : "color: #f5c542;";
+
 
                     const sideClass =
                         trade.side === "BUY"
                             ? "color: #65e6a2; font-weight: bold;"
                             : "color: #ff7070; font-weight: bold;";
+
 
                     return `
                         <tr>
@@ -1408,6 +1849,7 @@ function renderTrades(trades) {
             .join("");
 }
 
+
 // ============================================================
 // RUN BACKTEST
 // ============================================================
@@ -1426,18 +1868,22 @@ function runBacktest() {
         ) {
 
             throw new Error(
-                "No data loaded. Fetch Delta data or upload a CSV first."
+                "No data loaded. Fetch Delta data or upload CSV first."
             );
         }
 
-        setStatus(
-            "BACKTESTING"
-        );
+
+        setStatus("BACKTESTING");
+
 
         log("");
+
         log("================================");
+
         log("STARTING BACKTEST");
+
         log("================================");
+
 
         // ====================================================
         // SETTINGS
@@ -1446,113 +1892,268 @@ function runBacktest() {
         const settings =
             getSettings();
 
+
         validateSettings(
             settings
         );
 
+
         // ====================================================
-        // LOG CAPITAL
+        // SETTINGS LOG
         // ====================================================
 
         log(
-            `Initial capital: ₹${formatNumber(
-                settings.capital
-            )}`
+            `Initial capital: ₹${
+                formatNumber(
+                    settings.capital
+                )
+            }`
         );
 
-        // ====================================================
-        // LOG RISK
-        // ====================================================
 
         log(
-            `Risk per trade: ${settings.risk}%`
+            `Risk per trade: ${
+                settings.risk
+            }%`
         );
 
-        // ====================================================
-        // LOG LEVERAGE
-        // ====================================================
 
         log(
-            `Leverage: ${settings.leverage}×`
+            `Leverage: ${
+                settings.leverage
+            }×`
         );
 
-        // ====================================================
-        // LOG RR
-        // ====================================================
 
         log(
-            `Risk/Reward: 1:${settings.rr}`
+            `Risk/Reward: 1:${
+                settings.rr
+            }`
         );
 
-        // ====================================================
-        // LOG MACD
-        // ====================================================
 
         log(
-            `MACD: ${settings.fast}/${settings.slow}/${settings.signal}`
+            `15M MACD: ${
+                settings.fast
+            }/${
+                settings.slow
+            }/${
+                settings.signal
+            }`
         );
 
-        // ====================================================
-        // LOG EMA
-        // ====================================================
 
         log(
-            `EMA Period: ${settings.ema}`
+            `5M EMA High/Low: ${
+                settings.ema
+            }`
         );
 
+
+        log(
+            `Local swing lookback: ${
+                settings.localLookback
+            } candles`
+        );
+
+
         // ====================================================
-        // LOG STRATEGIES
+        // STRATEGIES
         // ====================================================
 
         log("");
-        log("--------------------------------");
-        log("SELECTED STRATEGIES");
+
         log("--------------------------------");
 
+        log("SELECTED STRATEGIES");
+
+        log("--------------------------------");
+
+
         log(
-            `BUY Strategy: ${
+            `BUY: ${
                 settings.enableBuy
                     ? "ON"
                     : "OFF"
             }`
         );
 
+
         log(
-            `SELL Strategy: ${
+            `SELL: ${
                 settings.enableSell
                     ? "ON"
                     : "OFF"
             }`
         );
 
+
         // ====================================================
-        // LOG DATE
+        // STRATEGY DESCRIPTION
         // ====================================================
 
+        log("");
+
+        log("--------------------------------");
+
+        log("CURRENT STRATEGY");
+
+        log("--------------------------------");
+
+
+        if (
+            settings.enableBuy
+        ) {
+
+            log(
+                "BUY: 15M Close > EMA50"
+            );
+
+            log(
+                "BUY: 15M MACD > Signal"
+            );
+
+            log(
+                "BUY: 5M sweeps previous local low"
+            );
+
+            log(
+                "BUY: 5M closes back above swept low"
+            );
+
+            log(
+                "BUY: Bullish candle"
+            );
+
+            log(
+                "BUY: Low touches 9 EMA High"
+            );
+
+            log(
+                "BUY: Close reclaims 9 EMA High"
+            );
+
+            log(
+                "BUY: Entry = Setup High break"
+            );
+
+            log(
+                "BUY: Entry allowed for next 2 candles"
+            );
+
+            log(
+                "BUY: SL = Setup Low"
+            );
+
+            log(
+                "BUY: TP = Entry + Risk × RR"
+            );
+        }
+
+
+        if (
+            settings.enableSell
+        ) {
+
+            log("");
+
+            log(
+                "SELL: 15M Close < EMA50"
+            );
+
+            log(
+                "SELL: 15M MACD < Signal"
+            );
+
+            log(
+                "SELL: 5M sweeps previous local high"
+            );
+
+            log(
+                "SELL: 5M closes back below swept high"
+            );
+
+            log(
+                "SELL: Bearish candle"
+            );
+
+            log(
+                "SELL: High touches 9 EMA Low"
+            );
+
+            log(
+                "SELL: Close reclaims 9 EMA Low"
+            );
+
+            log(
+                "SELL: Entry = Setup Low break"
+            );
+
+            log(
+                "SELL: Entry allowed for next 2 candles"
+            );
+
+            log(
+                "SELL: SL = Setup High"
+            );
+
+            log(
+                "SELL: TP = Entry - Risk × RR"
+            );
+        }
+
+
+        log("");
+
         log(
-            `Backtest Start: ${formatDateTime(
-                settings.start
-            )}`
+            "TRADE LOCK: Only one active trade at a time."
         );
 
+
         log(
-            `Backtest End: ${formatDateTime(
-                settings.end
-            )}`
+            "No new trade until current trade reaches SL or TP."
         );
 
+
         // ====================================================
-        // WARMUP
+        // DATE
         // ====================================================
 
+        log("");
+
         log(
-            `Indicator warm-up data available: ${
+            `Backtest Start: ${
+                formatDateTime(
+                    settings.start
+                )
+            }`
+        );
+
+
+        log(
+            `Backtest End: ${
+                formatDateTime(
+                    settings.end
+                )
+            }`
+        );
+
+
+        // ====================================================
+        // DATA
+        // ====================================================
+
+        log("");
+
+        log(
+            `Input candles: ${
                 data.length.toLocaleString()
-            } candles`
+            }`
         );
 
+
         // ====================================================
-        // RUN STRATEGY
+        // RUN BACKTEST
         // ====================================================
 
         const result =
@@ -1561,9 +2162,6 @@ function runBacktest() {
                 settings
             );
 
-        // ====================================================
-        // CHECK RESULT
-        // ====================================================
 
         if (!result) {
 
@@ -1572,6 +2170,7 @@ function runBacktest() {
             );
         }
 
+
         if (
             !Array.isArray(
                 result.trades
@@ -1579,22 +2178,26 @@ function runBacktest() {
         ) {
 
             throw new Error(
-                "Backtester result does not contain trades array."
+                "Backtester result does not contain trades."
             );
         }
 
+
         // ====================================================
-        // LOG TRADE COUNT
+        // TRADE COUNT
         // ====================================================
+
+        log("");
 
         log(
-            `Strategy generated ${
+            `Completed trades: ${
                 result.trades.length
-            } completed trades.`
+            }`
         );
 
+
         // ====================================================
-        // CALCULATE STATISTICS
+        // STATISTICS
         // ====================================================
 
         const statistics =
@@ -1604,122 +2207,228 @@ function runBacktest() {
                 settings.risk
             );
 
+
         // ====================================================
-        // RENDER METRICS
+        // RENDER
         // ====================================================
 
         renderMetrics(
             statistics
         );
 
-        // ====================================================
-        // RENDER TRADES
-        // ====================================================
 
         renderTrades(
             result.trades
         );
 
-        // ====================================================
-        // RENDER DEBUG
-        // ====================================================
 
         renderDebug(
             result.debug || {}
         );
 
+
+        renderDrawdownStats(
+            statistics
+        );
+
+
         // ====================================================
-        // CHARTS
+        // CHART
         // ====================================================
 
-        charts(
-            statistics.curve
-        );
+        if (
+            typeof charts === "function"
+        ) {
+
+            charts(
+                statistics.curve
+            );
+        }
+
 
         // ====================================================
         // SUMMARY
         // ====================================================
 
         log("");
+
         log("================================");
+
         log("BACKTEST COMPLETE");
+
         log("================================");
 
-        log(
-            `Trades: ${statistics.total}`
-        );
 
         log(
-            `Wins: ${statistics.w}`
+            `Total Trades: ${
+                statistics.total
+            }`
         );
 
-        log(
-            `Losses: ${statistics.l}`
-        );
 
         log(
-            `Win Rate: ${formatNumber(
-                statistics.winRate,
-                2
-            )}%`
+            `Wins: ${
+                statistics.wins
+            }`
         );
 
-        log(
-            `Total R: ${formatNumber(
-                statistics.totalR,
-                2
-            )}R`
-        );
 
         log(
-            `P&L: ₹${formatNumber(
-                statistics.pnl,
-                2
-            )}`
+            `Losses: ${
+                statistics.losses
+            }`
         );
+
+
+        log(
+            `Breakeven: ${
+                statistics.breakeven
+            }`
+        );
+
+
+        log(
+            `Win Rate: ${
+                formatNumber(
+                    statistics.winRate,
+                    2
+                )
+            }%`
+        );
+
+
+        log(
+            `Loss Rate: ${
+                formatNumber(
+                    statistics.lossRate,
+                    2
+                )
+            }%`
+        );
+
+
+        log(
+            `Total R: ${
+                formatNumber(
+                    statistics.totalR,
+                    2
+                )
+            }R`
+        );
+
+
+        log(
+            `Expectancy: ${
+                formatNumber(
+                    statistics.expectancyR,
+                    3
+                )
+            }R`
+        );
+
+
+        log(
+            `P&L: ₹${
+                formatNumber(
+                    statistics.pnl,
+                    2
+                )
+            }`
+        );
+
+
+        log(
+            `Return: ${
+                formatNumber(
+                    statistics.returnPct,
+                    2
+                )
+            }%`
+        );
+
 
         log(
             `Profit Factor: ${
                 Number.isFinite(
-                    statistics.pf
+                    statistics.profitFactor
                 )
                     ? formatNumber(
-                        statistics.pf,
+                        statistics.profitFactor,
                         2
                     )
                     : "∞"
             }`
         );
 
-        log(
-            `Maximum Drawdown: ${formatNumber(
-                statistics.maxDD,
-                2
-            )}%`
-        );
 
         log(
-            `Position leverage setting: ${settings.leverage}×`
+            `Maximum Drawdown: ${
+                formatNumber(
+                    statistics.maxDD,
+                    2
+                )
+            }%`
         );
+
 
         log(
-            "Risk calculation remains based on the configured Risk / Trade %."
+            `Maximum Drawdown Amount: ₹${
+                formatNumber(
+                    statistics.maxDrawdownAmount,
+                    2
+                )
+            }`
         );
 
-        setStatus(
-            "COMPLETE"
+
+        log(
+            `Recovery Factor: ${
+                formatNumber(
+                    statistics.recovery,
+                    2
+                )
+            }`
         );
+
+
+        log(
+            `Leverage: ${
+                settings.leverage
+            }×`
+        );
+
+
+        log(
+            "Risk is calculated from current equity."
+        );
+
+
+        log(
+            "Only one active trade is allowed at any time."
+        );
+
+
+        log(
+            "A new trade cannot be opened until the existing trade reaches TP or SL."
+        );
+
+
+        setStatus("COMPLETE");
+
 
     } catch (error) {
 
-        setStatus(
-            "ERROR"
-        );
+        setStatus("ERROR");
+
 
         log("");
+
         log(
-            `BACKTEST ERROR: ${error.message}`
+            `BACKTEST ERROR: ${
+                error.message
+            }`
         );
+
 
         console.error(
             "Backtest error:",
@@ -1727,6 +2436,7 @@ function runBacktest() {
         );
     }
 }
+
 
 // ============================================================
 // RESET
@@ -1736,39 +2446,37 @@ function resetApplication() {
 
     data = [];
 
+
     if ($("info")) {
 
         $("info").textContent =
             "Select a date range and load BTCUSD 5-minute candles.";
     }
 
+
     if ($("metrics")) {
 
-        $("metrics").innerHTML =
-            "";
+        $("metrics").innerHTML = "";
     }
+
 
     if ($("trades")) {
 
-        $("trades").innerHTML =
-            "";
+        $("trades").innerHTML = "";
     }
+
 
     if ($("log")) {
 
-        $("log").textContent =
-            "";
+        $("log").textContent = "";
     }
+
 
     if ($("file")) {
 
-        $("file").value =
-            "";
+        $("file").value = "";
     }
 
-    // ========================================================
-    // RESET BUY
-    // ========================================================
 
     if ($("enableBuy")) {
 
@@ -1776,9 +2484,6 @@ function resetApplication() {
             true;
     }
 
-    // ========================================================
-    // RESET SELL
-    // ========================================================
 
     if ($("enableSell")) {
 
@@ -1786,9 +2491,6 @@ function resetApplication() {
             true;
     }
 
-    // ========================================================
-    // RESET LEVERAGE
-    // ========================================================
 
     if ($("leverage")) {
 
@@ -1796,17 +2498,44 @@ function resetApplication() {
             "200";
     }
 
-    // ========================================================
-    // RESET DATES
-    // ========================================================
+
+    if ($("ema")) {
+
+        $("ema").value =
+            CONFIG.emaPeriod;
+    }
+
+
+    if ($("rr")) {
+
+        $("rr").value =
+            3;
+    }
+
+
+    if ($("risk")) {
+
+        $("risk").value =
+            1;
+    }
+
+
+    if ($("capital")) {
+
+        $("capital").value =
+            2000;
+    }
+
 
     setDefaultDates();
 
+    updateDataSourceUI();
+
     updateStrategyStatus();
 
-    setStatus(
-        "READY"
-    );
+
+    setStatus("READY");
+
 
     log(
         "Application reset."
@@ -1823,11 +2552,25 @@ function resetApplication() {
     log(
         "Leverage: 200×"
     );
+
+    log(
+        "Capital: ₹2,000"
+    );
+
+    log(
+        "Risk: 1%"
+    );
+
+    log(
+        "RR: 1:3"
+    );
 }
+
 
 // ============================================================
 // EVENT LISTENERS
 // ============================================================
+
 
 // ============================================================
 // DATA SOURCE
@@ -1840,6 +2583,7 @@ if ($("source")) {
         updateDataSourceUI
     );
 }
+
 
 // ============================================================
 // CHOOSE CSV
@@ -1862,8 +2606,9 @@ if ($("choose")) {
     );
 }
 
+
 // ============================================================
-// CSV FILE
+// CSV
 // ============================================================
 
 if ($("file")) {
@@ -1873,6 +2618,7 @@ if ($("file")) {
         handleCSVFile
     );
 }
+
 
 // ============================================================
 // FETCH DELTA
@@ -1886,8 +2632,9 @@ if ($("fetch")) {
     );
 }
 
+
 // ============================================================
-// RUN BACKTEST
+// RUN
 // ============================================================
 
 if ($("run")) {
@@ -1897,6 +2644,7 @@ if ($("run")) {
         runBacktest
     );
 }
+
 
 // ============================================================
 // RESET
@@ -1910,8 +2658,9 @@ if ($("reset")) {
     );
 }
 
+
 // ============================================================
-// BUY STRATEGY TOGGLE
+// BUY TOGGLE
 // ============================================================
 
 if ($("enableBuy")) {
@@ -1923,7 +2672,9 @@ if ($("enableBuy")) {
             const enabled =
                 $("enableBuy").checked;
 
+
             updateStrategyStatus();
+
 
             log(
                 `BUY Strategy changed: ${
@@ -1936,8 +2687,9 @@ if ($("enableBuy")) {
     );
 }
 
+
 // ============================================================
-// SELL STRATEGY TOGGLE
+// SELL TOGGLE
 // ============================================================
 
 if ($("enableSell")) {
@@ -1949,7 +2701,9 @@ if ($("enableSell")) {
             const enabled =
                 $("enableSell").checked;
 
+
             updateStrategyStatus();
+
 
             log(
                 `SELL Strategy changed: ${
@@ -1962,8 +2716,9 @@ if ($("enableSell")) {
     );
 }
 
+
 // ============================================================
-// LEVERAGE CHANGE
+// LEVERAGE
 // ============================================================
 
 if ($("leverage")) {
@@ -1981,72 +2736,109 @@ if ($("leverage")) {
     );
 }
 
+
 // ============================================================
-// START APPLICATION
+// INITIALIZE
 // ============================================================
 
 initializeUI();
+
 
 log(
     "BTC Algo Backtester initialized."
 );
 
+
 log(
     "Default date range: LAST 7 DAYS"
 );
 
-log(
-    "Strategy controls: BUY ON/OFF + SELL ON/OFF"
-);
 
 log(
-    "Leverage control enabled."
+    "Strategy: 15M Trend + 5M Liquidity Sweep + EMA Reclaim"
 );
 
-log(
-    "Strategy: BUY + SELL"
-);
 
 log(
-    "BUY: 15M MACD > Signal AND 5M MACD > Signal"
+    "BUY and SELL controls enabled."
 );
 
-log(
-    "BUY Setup: Green + High > EMA High + Low <= EMA High"
-);
 
 log(
-    "BUY Entry: Setup High Break within next 2 candles"
+    "BUY: 15M Close > EMA50 + 15M MACD > Signal"
 );
 
-log(
-    "BUY SL: Setup Low"
-);
 
 log(
-    "SELL: 15M MACD < Signal AND 5M MACD < Signal"
+    "BUY: Previous local low sweep"
 );
 
-log(
-    "SELL Setup: Red + Low < EMA Low + High >= EMA Low"
-);
 
 log(
-    "SELL Entry: Setup Low Break within next 2 candles"
+    "BUY: Close back above swept low"
 );
 
+
 log(
-    "SELL SL: Setup High"
+    "BUY: Bullish EMA High reclaim"
 );
+
+
+log(
+    "BUY: Break setup high within next 2 candles"
+);
+
+
+log(
+    "BUY: SL = setup low"
+);
+
+
+log(
+    "SELL: 15M Close < EMA50 + 15M MACD < Signal"
+);
+
+
+log(
+    "SELL: Previous local high sweep"
+);
+
+
+log(
+    "SELL: Close back below swept high"
+);
+
+
+log(
+    "SELL: Bearish EMA Low reclaim"
+);
+
+
+log(
+    "SELL: Break setup low within next 2 candles"
+);
+
+
+log(
+    "SELL: SL = setup high"
+);
+
 
 log(
     "Risk/Reward: Configurable"
 );
 
-log(
-    "Risk/Trade: Configurable percentage of capital"
-);
 
 log(
-    "No new trade while another trade is active."
+    "Risk/Trade: Configurable"
+);
+
+
+log(
+    "IMPORTANT: Only ONE active trade at a time."
+);
+
+
+log(
+    "A new trade cannot be opened until the existing trade reaches TP or SL."
 );

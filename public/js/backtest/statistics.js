@@ -2,19 +2,28 @@
 // STATISTICS
 // ============================================================
 //
-// Calculates performance statistics from backtest trades.
+// Calculates complete backtest performance statistics.
 //
-// Expected trade format:
+// Trade format:
 //
 // {
 //     r: 3,
 //     result: "TP",
+//     side: "BUY",
 //     exitTime: 1234567890
 // }
 //
-// R:
-// +3R = 3 × risk amount
-// -1R = 1 × risk amount loss
+// IMPORTANT:
+// Risk is calculated from CURRENT EQUITY.
+// Therefore this uses compounding.
+//
+// Example:
+//
+// Capital = ₹2000
+// Risk = 1%
+//
+// Trade 1 risk = ₹20
+// Trade 2 risk depends on updated equity.
 //
 // ============================================================
 
@@ -52,12 +61,14 @@ export function stats(
 
 
     // =========================================================
-    // 2. INITIAL VALUES
+    // 2. INITIAL EQUITY
     // =========================================================
 
     let equity = capital;
 
     let peakEquity = capital;
+
+    let peakTime = null;
 
     let maxDrawdown = 0;
 
@@ -67,7 +78,27 @@ export function stats(
 
     let maxDrawdownEnd = null;
 
+    let maxDrawdownPeakEquity = capital;
+
+    let maxDrawdownTroughEquity = capital;
+
     let currentDrawdownStart = null;
+
+    let currentDrawdownPeakEquity = capital;
+
+    let currentDrawdownPeakTime = null;
+
+    let currentDrawdownBottom = capital;
+
+    let currentDrawdownBottomTime = null;
+
+    let currentDrawdownRecovered = false;
+
+    let longestDrawdownDuration = 0;
+
+    let longestDrawdownStart = null;
+
+    let longestDrawdownEnd = null;
 
 
     // =========================================================
@@ -104,7 +135,7 @@ export function stats(
 
 
     // =========================================================
-    // 6. WIN / LOSS STREAKS
+    // 6. STREAKS
     // =========================================================
 
     let currentWinStreak = 0;
@@ -121,12 +152,19 @@ export function stats(
     // =========================================================
 
     const curve = [
+
         {
             time: null,
+
             equity: capital,
+
+            peakEquity: capital,
+
             drawdown: 0,
+
             drawdownPct: 0
         }
+
     ];
 
 
@@ -161,23 +199,7 @@ export function stats(
 
 
         // -----------------------------------------------------
-        // RISK AMOUNT
-        //
-        // IMPORTANT:
-        //
-        // We use CURRENT EQUITY.
-        //
-        // Example:
-        //
-        // Capital = ₹2000
-        // Risk = 1%
-        //
-        // First trade risk = ₹20
-        //
-        // After equity becomes ₹2060:
-        // Next risk = ₹20.60
-        //
-        // This is compounding.
+        // CURRENT RISK
         // -----------------------------------------------------
 
         const riskAmount =
@@ -215,11 +237,9 @@ export function stats(
 
             winningR += r;
 
-
             currentWinStreak++;
 
             currentLossStreak = 0;
-
 
             maxWinStreak =
                 Math.max(
@@ -243,14 +263,9 @@ export function stats(
             losingR +=
                 Math.abs(r);
 
-
-            currentLossStreak = 0;
-
-            currentWinStreak = 0;
-
-
             currentLossStreak++;
 
+            currentWinStreak = 0;
 
             maxLossStreak =
                 Math.max(
@@ -274,8 +289,17 @@ export function stats(
         }
 
 
+        // -----------------------------------------------------
+        // TRADE TIME
+        // -----------------------------------------------------
+
+        const tradeTime =
+            trade.exitTime ??
+            null;
+
+
         // =====================================================
-        // PEAK EQUITY
+        // NEW EQUITY HIGH
         // =====================================================
 
         if (
@@ -283,21 +307,93 @@ export function stats(
             peakEquity
         ) {
 
+            // -------------------------------------------------
+            // If we were inside a drawdown, this is recovery.
+            // -------------------------------------------------
+
+            if (
+                currentDrawdownStart !== null
+            ) {
+
+                const recoveryTime =
+                    tradeTime !== null
+                        ? Number(tradeTime)
+                        : null;
+
+
+                if (
+                    recoveryTime !== null
+                ) {
+
+                    const duration =
+                        recoveryTime -
+                        currentDrawdownStart;
+
+
+                    if (
+                        duration >
+                        longestDrawdownDuration
+                    ) {
+
+                        longestDrawdownDuration =
+                            duration;
+
+                        longestDrawdownStart =
+                            currentDrawdownStart;
+
+                        longestDrawdownEnd =
+                            recoveryTime;
+                    }
+                }
+
+
+                currentDrawdownRecovered =
+                    true;
+            }
+
+
+            // -------------------------------------------------
+            // New peak
+            // -------------------------------------------------
+
             peakEquity =
                 equity;
 
+            peakTime =
+                tradeTime;
+
+
+            // -------------------------------------------------
+            // Reset current drawdown
+            // -------------------------------------------------
+
             currentDrawdownStart =
                 null;
+
+            currentDrawdownPeakEquity =
+                equity;
+
+            currentDrawdownPeakTime =
+                tradeTime;
+
+            currentDrawdownBottom =
+                equity;
+
+            currentDrawdownBottomTime =
+                tradeTime;
         }
 
 
         // =====================================================
-        // DRAWDOWN
+        // DRAW DOWN
         // =====================================================
 
         const drawdownAmount =
-            peakEquity -
-            equity;
+            Math.max(
+                0,
+                peakEquity -
+                equity
+            );
 
 
         const drawdownPct =
@@ -308,6 +404,59 @@ export function stats(
                 ) * 100
                 : 0;
 
+
+        // =====================================================
+        // START NEW DRAWDOWN
+        // =====================================================
+
+        if (
+            drawdownAmount > 0 &&
+            currentDrawdownStart === null
+        ) {
+
+            currentDrawdownStart =
+                peakTime !== null
+                    ? Number(peakTime)
+                    : tradeTime;
+
+            currentDrawdownPeakEquity =
+                peakEquity;
+
+            currentDrawdownPeakTime =
+                peakTime;
+
+            currentDrawdownBottom =
+                equity;
+
+            currentDrawdownBottomTime =
+                tradeTime;
+
+            currentDrawdownRecovered =
+                false;
+        }
+
+
+        // =====================================================
+        // UPDATE DRAW DOWN BOTTOM
+        // =====================================================
+
+        if (
+            currentDrawdownStart !== null &&
+            equity <
+            currentDrawdownBottom
+        ) {
+
+            currentDrawdownBottom =
+                equity;
+
+            currentDrawdownBottomTime =
+                tradeTime;
+        }
+
+
+        // =====================================================
+        // MAXIMUM DRAW DOWN
+        // =====================================================
 
         if (
             drawdownAmount >
@@ -320,9 +469,17 @@ export function stats(
             maxDrawdown =
                 drawdownPct;
 
+            maxDrawdownPeakEquity =
+                peakEquity;
+
+            maxDrawdownTroughEquity =
+                equity;
+
+            maxDrawdownStart =
+                currentDrawdownStart;
+
             maxDrawdownEnd =
-                trade.exitTime ??
-                null;
+                tradeTime;
         }
 
 
@@ -333,10 +490,11 @@ export function stats(
         curve.push({
 
             time:
-                trade.exitTime ??
-                null,
+                tradeTime,
 
             equity,
+
+            peakEquity,
 
             drawdown:
                 drawdownAmount,
@@ -347,7 +505,25 @@ export function stats(
 
 
     // =========================================================
-    // 9. TOTAL TRADES
+    // 9. HANDLE OPEN DRAW DOWN AT END
+    // =========================================================
+
+    if (
+        currentDrawdownStart !== null &&
+        !currentDrawdownRecovered
+    ) {
+
+        // Drawdown is still active at the end.
+        // There is no recovery time yet.
+
+        maxDrawdownEnd =
+            maxDrawdownEnd;
+
+    }
+
+
+    // =========================================================
+    // 10. TOTAL TRADES
     // =========================================================
 
     const total =
@@ -357,7 +533,7 @@ export function stats(
 
 
     // =========================================================
-    // 10. WIN RATE
+    // 11. WIN RATE
     // =========================================================
 
     const winRate =
@@ -370,7 +546,7 @@ export function stats(
 
 
     // =========================================================
-    // 11. LOSS RATE
+    // 12. LOSS RATE
     // =========================================================
 
     const lossRate =
@@ -383,18 +559,22 @@ export function stats(
 
 
     // =========================================================
-    // 12. PROFIT FACTOR
+    // 13. PROFIT FACTOR
     // =========================================================
 
     let profitFactor = 0;
 
-    if (grossLoss > 0) {
+    if (
+        grossLoss > 0
+    ) {
 
         profitFactor =
             grossProfit /
             grossLoss;
 
-    } else if (grossProfit > 0) {
+    } else if (
+        grossProfit > 0
+    ) {
 
         profitFactor =
             Infinity;
@@ -402,7 +582,7 @@ export function stats(
 
 
     // =========================================================
-    // 13. AVERAGE R
+    // 14. AVERAGE R
     // =========================================================
 
     const averageR =
@@ -412,7 +592,7 @@ export function stats(
 
 
     // =========================================================
-    // 14. AVERAGE WIN R
+    // 15. AVERAGE WIN R
     // =========================================================
 
     const averageWinR =
@@ -422,7 +602,7 @@ export function stats(
 
 
     // =========================================================
-    // 15. AVERAGE LOSS R
+    // 16. AVERAGE LOSS R
     // =========================================================
 
     const averageLossR =
@@ -432,7 +612,7 @@ export function stats(
 
 
     // =========================================================
-    // 16. AVERAGE WIN ₹
+    // 17. AVERAGE WIN ₹
     // =========================================================
 
     const averageWin =
@@ -442,7 +622,7 @@ export function stats(
 
 
     // =========================================================
-    // 17. AVERAGE LOSS ₹
+    // 18. AVERAGE LOSS ₹
     // =========================================================
 
     const averageLoss =
@@ -452,24 +632,7 @@ export function stats(
 
 
     // =========================================================
-    // 18. EXPECTANCY
-    // =========================================================
-    //
-    // Average R earned per trade.
-    //
-    // Example:
-    //
-    // 26% wins at +3R
-    // 74% losses at -1R
-    //
-    // Expectancy:
-    //
-    // 0.26 × 3
-    // -
-    // 0.74 × 1
-    //
-    // = +0.04R
-    //
+    // 19. EXPECTANCY
     // =========================================================
 
     const expectancyR =
@@ -479,7 +642,7 @@ export function stats(
 
 
     // =========================================================
-    // 19. EXPECTANCY IN MONEY
+    // 20. EXPECTANCY MONEY
     // =========================================================
 
     const expectancyMoney =
@@ -489,7 +652,7 @@ export function stats(
 
 
     // =========================================================
-    // 20. RETURN %
+    // 21. RETURN %
     // =========================================================
 
     const returnPct =
@@ -505,15 +668,7 @@ export function stats(
 
 
     // =========================================================
-    // 21. MAX DRAWDOWN %
-    // =========================================================
-
-    const maxDD =
-        maxDrawdown;
-
-
-    // =========================================================
-    // 22. RECOVERY
+    // 22. RECOVERY FACTOR
     // =========================================================
 
     const recovery =
@@ -524,7 +679,38 @@ export function stats(
 
 
     // =========================================================
-    // 23. LONG / SHORT STATISTICS
+    // 23. DRAWDOWN DURATION
+    // =========================================================
+
+    let currentDrawdownDuration = 0;
+
+    if (
+        currentDrawdownStart !== null &&
+        trades.length > 0
+    ) {
+
+        const lastTrade =
+            trades[
+                trades.length - 1
+            ];
+
+        const lastTime =
+            lastTrade?.exitTime;
+
+        if (
+            lastTime !== null &&
+            lastTime !== undefined
+        ) {
+
+            currentDrawdownDuration =
+                Number(lastTime) -
+                Number(currentDrawdownStart);
+        }
+    }
+
+
+    // =========================================================
+    // 24. LONG / SHORT STATISTICS
     // =========================================================
 
     const buyTrades =
@@ -588,7 +774,7 @@ export function stats(
 
 
     // =========================================================
-    // 24. RETURN STATISTICS
+    // 25. RETURN
     // =========================================================
 
     return {
@@ -607,7 +793,26 @@ export function stats(
 
 
         // -----------------------------------------------------
-        // WIN RATE
+        // COMPATIBILITY ALIASES
+        //
+        // This fixes app.js:
+        // result.w
+        // result.l
+        // result.pf
+        // -----------------------------------------------------
+
+        w:
+            wins,
+
+        l:
+            losses,
+
+        pf:
+            profitFactor,
+
+
+        // -----------------------------------------------------
+        // RATES
         // -----------------------------------------------------
 
         winRate,
@@ -667,13 +872,33 @@ export function stats(
         // DRAWDOWN
         // -----------------------------------------------------
 
-        maxDD,
+        maxDD:
+            maxDrawdown,
+
+        maxDrawdown,
 
         maxDrawdownAmount,
 
         maxDrawdownStart,
 
         maxDrawdownEnd,
+
+        maxDrawdownPeakEquity,
+
+        maxDrawdownTroughEquity,
+
+
+        // -----------------------------------------------------
+        // DRAWDOWN DURATION
+        // -----------------------------------------------------
+
+        longestDrawdownDuration,
+
+        longestDrawdownStart,
+
+        longestDrawdownEnd,
+
+        currentDrawdownDuration,
 
 
         // -----------------------------------------------------

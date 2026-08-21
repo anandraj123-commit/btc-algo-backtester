@@ -291,6 +291,7 @@
                         type="number"
                         value="12"
                         min="1"
+                        step="1"
                     >
 
                 </label>
@@ -310,6 +311,7 @@
                         type="number"
                         value="26"
                         min="2"
+                        step="1"
                     >
 
                 </label>
@@ -329,6 +331,7 @@
                         type="number"
                         value="9"
                         min="1"
+                        step="1"
                     >
 
                 </label>
@@ -348,6 +351,27 @@
                         type="number"
                         value="9"
                         min="1"
+                        step="1"
+                    >
+
+                </label>
+
+
+
+                <!-- =================================================
+                     LOCAL SWING LOOKBACK
+                ================================================== -->
+
+                <label>
+
+                    Local Swing Lookback
+
+                    <input
+                        id="localLookback"
+                        type="number"
+                        value="5"
+                        min="3"
+                        step="1"
                     >
 
                 </label>
@@ -453,8 +477,6 @@
             <div class="actions">
 
 
-                <!-- CSV -->
-
                 <input
                     id="file"
                     type="file"
@@ -462,8 +484,6 @@
                     hidden
                 >
 
-
-                <!-- CHOOSE CSV -->
 
                 <button
                     id="choose"
@@ -473,8 +493,6 @@
                 </button>
 
 
-                <!-- FETCH -->
-
                 <button
                     id="fetch"
                     type="button"
@@ -483,17 +501,13 @@
                 </button>
 
 
-                <!-- RUN -->
-
                 <button
                     id="run"
                     type="button"
                 >
-                    Run Backtest
+                    ▶ Run Backtest
                 </button>
 
-
-                <!-- RESET -->
 
                 <button
                     id="reset"
@@ -544,7 +558,7 @@
                     </strong>
 
                     <span>
-                        15M Price &gt; EMA 50
+                        15M Close &gt; EMA 50
                     </span>
 
                 </div>
@@ -568,11 +582,11 @@
                 <div class="strategy-item">
 
                     <strong>
-                        3. Liquidity Sweep
+                        3. Previous Local Low
                     </strong>
 
                     <span>
-                        5M Low sweeps previous local low
+                        Previous local swing low based on configured lookback
                     </span>
 
                 </div>
@@ -582,11 +596,11 @@
                 <div class="strategy-item">
 
                     <strong>
-                        4. Sweep Reclaim
+                        4. Liquidity Sweep
                     </strong>
 
                     <span>
-                        5M candle closes back above swept low
+                        Current 5M Low sweeps the previous local low
                     </span>
 
                 </div>
@@ -596,7 +610,21 @@
                 <div class="strategy-item">
 
                     <strong>
-                        5. Bullish Candle
+                        5. Sweep Reclaim
+                    </strong>
+
+                    <span>
+                        Current 5M Close closes back above the swept low
+                    </span>
+
+                </div>
+
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        6. Bullish Candle
                     </strong>
 
                     <span>
@@ -610,11 +638,11 @@
                 <div class="strategy-item">
 
                     <strong>
-                        6. EMA 9 High
+                        7. EMA 9 High
                     </strong>
 
                     <span>
-                        Low ≤ EMA 9 High AND Close ≥ EMA 9 High
+                        Low ≤ EMA High AND Close ≥ EMA High
                     </span>
 
                 </div>
@@ -624,11 +652,11 @@
                 <div class="strategy-item">
 
                     <strong>
-                        7. Entry
+                        8. Setup Candle
                     </strong>
 
                     <span>
-                        Next candle breaks setup candle high
+                        The confirmed sweep + EMA reclaim candle becomes the setup candle
                     </span>
 
                 </div>
@@ -638,11 +666,11 @@
                 <div class="strategy-item">
 
                     <strong>
-                        8. Entry Window
+                        9. Entry
                     </strong>
 
                     <span>
-                        Maximum 2 candles
+                        Break of setup candle high
                     </span>
 
                 </div>
@@ -652,7 +680,21 @@
                 <div class="strategy-item">
 
                     <strong>
-                        9. Stop Loss
+                        10. Entry Window
+                    </strong>
+
+                    <span>
+                        Maximum next 2 candles
+                    </span>
+
+                </div>
+
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        11. Stop Loss
                     </strong>
 
                     <span>
@@ -666,7 +708,7 @@
                 <div class="strategy-item">
 
                     <strong>
-                        10. Take Profit
+                        12. Take Profit
                     </strong>
 
                     <span>
@@ -703,7 +745,7 @@
                     </strong>
 
                     <span>
-                        15M Price &lt; EMA 50
+                        15M Close &lt; EMA 50
                     </span>
 
                 </div>
@@ -727,11 +769,11 @@
                 <div class="strategy-item">
 
                     <strong>
-                        3. Liquidity Sweep
+                        3. Previous Local High
                     </strong>
 
                     <span>
-                        5M High sweeps previous local high
+                        Previous local swing high based on configured lookback
                     </span>
 
                 </div>
@@ -741,11 +783,11 @@
                 <div class="strategy-item">
 
                     <strong>
-                        4. Sweep Reclaim
+                        4. Liquidity Sweep
                     </strong>
 
                     <span>
-                        5M candle closes back below swept high
+                        Current 5M High sweeps the previous local high
                     </span>
 
                 </div>
@@ -755,7 +797,21 @@
                 <div class="strategy-item">
 
                     <strong>
-                        5. Bearish Candle
+                        5. Sweep Reclaim
+                    </strong>
+
+                    <span>
+                        Current 5M Close closes back below the swept high
+                    </span>
+
+                </div>
+
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        6. Bearish Candle
                     </strong>
 
                     <span>
@@ -769,11 +825,11 @@
                 <div class="strategy-item">
 
                     <strong>
-                        6. EMA 9 Low
+                        7. EMA 9 Low
                     </strong>
 
                     <span>
-                        High ≥ EMA 9 Low AND Close ≤ EMA 9 Low
+                        High ≥ EMA Low AND Close ≤ EMA Low
                     </span>
 
                 </div>
@@ -783,11 +839,11 @@
                 <div class="strategy-item">
 
                     <strong>
-                        7. Entry
+                        8. Setup Candle
                     </strong>
 
                     <span>
-                        Next candle breaks setup candle low
+                        The confirmed sweep + EMA reclaim candle becomes the setup candle
                     </span>
 
                 </div>
@@ -797,11 +853,11 @@
                 <div class="strategy-item">
 
                     <strong>
-                        8. Entry Window
+                        9. Entry
                     </strong>
 
                     <span>
-                        Maximum 2 candles
+                        Break of setup candle low
                     </span>
 
                 </div>
@@ -811,7 +867,21 @@
                 <div class="strategy-item">
 
                     <strong>
-                        9. Stop Loss
+                        10. Entry Window
+                    </strong>
+
+                    <span>
+                        Maximum next 2 candles
+                    </span>
+
+                </div>
+
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        11. Stop Loss
                     </strong>
 
                     <span>
@@ -825,7 +895,7 @@
                 <div class="strategy-item">
 
                     <strong>
-                        10. Take Profit
+                        12. Take Profit
                     </strong>
 
                     <span>
@@ -862,7 +932,7 @@
                     </strong>
 
                     <span>
-                        Current 5M Low &lt; previous 5-candle Low
+                        Current 5M Low &lt; previous local swing low
                     </span>
 
                 </div>
@@ -875,7 +945,7 @@
                     </strong>
 
                     <span>
-                        Current 5M Close &gt; swept Low
+                        Current 5M Close &gt; swept low
                     </span>
 
                 </div>
@@ -888,7 +958,7 @@
                     </strong>
 
                     <span>
-                        Current 5M High &gt; previous 5-candle High
+                        Current 5M High &gt; previous local swing high
                     </span>
 
                 </div>
@@ -901,7 +971,20 @@
                     </strong>
 
                     <span>
-                        Current 5M Close &lt; swept High
+                        Current 5M Close &lt; swept high
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        Lookback
+                    </strong>
+
+                    <span>
+                        Configurable from Local Swing Lookback
                     </span>
 
                 </div>
@@ -956,6 +1039,19 @@
                 <div class="strategy-item">
 
                     <strong>
+                        Risk Amount
+                    </strong>
+
+                    <span>
+                        Current Capital × Risk %
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
                         Position Size
                     </strong>
 
@@ -973,7 +1069,7 @@
                     </strong>
 
                     <span>
-                        Configurable up to 200×
+                        Used for margin requirement calculation
                     </span>
 
                 </div>
@@ -982,7 +1078,7 @@
                 <div class="strategy-item">
 
                     <strong>
-                        TP
+                        Take Profit
                     </strong>
 
                     <span>
@@ -1008,11 +1104,11 @@
                 <div class="strategy-item">
 
                     <strong>
-                        SL & TP Same Candle
+                        SL &amp; TP Same Candle
                     </strong>
 
                     <span>
-                        If both are hit, SL is assumed first
+                        If both are hit in the same candle, SL is assumed first
                     </span>
 
                 </div>
@@ -1039,6 +1135,19 @@
 
                     <span>
                         15-Minute
+                    </span>
+
+                </div>
+
+
+                <div class="strategy-item">
+
+                    <strong>
+                        Trade Lock
+                    </strong>
+
+                    <span>
+                        No new trade until the current trade reaches SL or TP
                     </span>
 
                 </div>
@@ -1129,45 +1238,25 @@
 
                         <tr>
 
-                            <th>
-                                #
-                            </th>
+                            <th>#</th>
 
-                            <th>
-                                Side
-                            </th>
+                            <th>Side</th>
 
-                            <th>
-                                Setup Time
-                            </th>
+                            <th>Setup Time</th>
 
-                            <th>
-                                Entry Time
-                            </th>
+                            <th>Entry Time</th>
 
-                            <th>
-                                Entry
-                            </th>
+                            <th>Entry</th>
 
-                            <th>
-                                SL
-                            </th>
+                            <th>SL</th>
 
-                            <th>
-                                TP
-                            </th>
+                            <th>TP</th>
 
-                            <th>
-                                Exit
-                            </th>
+                            <th>Exit</th>
 
-                            <th>
-                                Result
-                            </th>
+                            <th>Result</th>
 
-                            <th>
-                                R
-                            </th>
+                            <th>R</th>
 
                         </tr>
 
@@ -1175,6 +1264,15 @@
 
 
                     <tbody id="trades">
+
+                        <tr>
+
+                            <td colspan="10">
+                                No trades yet.
+                            </td>
+
+                        </tr>
+
                     </tbody>
 
                 </table>
@@ -1192,7 +1290,7 @@
         <section class="panel">
 
             <h2>
-                Backtest Log & Strategy Debug
+                Backtest Log &amp; Strategy Debug
             </h2>
 
 
@@ -1215,30 +1313,25 @@
             "DOMContentLoaded",
             () => {
 
-
                 const buyToggle =
                     document.getElementById(
                         "enableBuy"
                     );
-
 
                 const sellToggle =
                     document.getElementById(
                         "enableSell"
                     );
 
-
                 const buyStatus =
                     document.getElementById(
                         "buyStatus"
                     );
 
-
                 const sellStatus =
                     document.getElementById(
                         "sellStatus"
                     );
-
 
 
                 function updateStrategyStatus() {
@@ -1247,7 +1340,6 @@
                         buyToggle.checked
                             ? "ON"
                             : "OFF";
-
 
                     sellStatus.textContent =
                         sellToggle.checked
@@ -1260,14 +1352,12 @@
                         !buyToggle.checked
                     );
 
-
                     sellStatus.classList.toggle(
                         "off",
                         !sellToggle.checked
                     );
 
                 }
-
 
 
                 buyToggle.addEventListener(
