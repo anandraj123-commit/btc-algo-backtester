@@ -142,14 +142,6 @@ export function macd(
             // -------------------------------------------------
             // BULLISH CROSS
             // -------------------------------------------------
-            //
-            // Previous:
-            // MACD <= Signal
-            //
-            // Current:
-            // MACD > Signal
-            //
-            // -------------------------------------------------
 
             const bullishCross =
                 previousMACD !== null &&
@@ -162,14 +154,6 @@ export function macd(
 
             // -------------------------------------------------
             // BEARISH CROSS
-            // -------------------------------------------------
-            //
-            // Previous:
-            // MACD >= Signal
-            //
-            // Current:
-            // MACD < Signal
-            //
             // -------------------------------------------------
 
             const bearishCross =

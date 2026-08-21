@@ -1,4 +1,5 @@
 console.log("MY APP.JS STARTED");
+
 import { CONFIG } from "./config.js";
 import { fetchBatches } from "./delta/deltaClient.js";
 import { csv } from "./backtest/dataProcessor.js";
@@ -169,9 +170,9 @@ function initializeUI() {
     // BUY STRATEGY DEFAULT
     // ========================================================
 
-    if ($("buyStrategy")) {
+    if ($("enableBuy")) {
 
-        $("buyStrategy").checked =
+        $("enableBuy").checked =
             true;
     }
 
@@ -179,9 +180,9 @@ function initializeUI() {
     // SELL STRATEGY DEFAULT
     // ========================================================
 
-    if ($("sellStrategy")) {
+    if ($("enableSell")) {
 
-        $("sellStrategy").checked =
+        $("enableSell").checked =
             true;
     }
 
@@ -198,6 +199,8 @@ function initializeUI() {
     updateDataSourceUI();
 
     updateStrategyUI();
+
+    updateStrategyStatus();
 }
 
 // ============================================================
@@ -246,20 +249,57 @@ function updateDataSourceUI() {
 }
 
 // ============================================================
-// STRATEGY UI
+// STRATEGY STATUS
+// ============================================================
+
+function updateStrategyStatus() {
+
+    const buyToggle =
+        $("enableBuy");
+
+    const sellToggle =
+        $("enableSell");
+
+    const buyStatus =
+        $("buyStatus");
+
+    const sellStatus =
+        $("sellStatus");
+
+    if (buyToggle && buyStatus) {
+
+        buyStatus.textContent =
+            buyToggle.checked
+                ? "ON"
+                : "OFF";
+    }
+
+    if (sellToggle && sellStatus) {
+
+        sellStatus.textContent =
+            sellToggle.checked
+                ? "ON"
+                : "OFF";
+    }
+}
+
+// ============================================================
+// STRATEGY UI / LOG
 // ============================================================
 
 function updateStrategyUI() {
 
     const buyEnabled =
-        $("buyStrategy")
-            ? $("buyStrategy").checked
+        $("enableBuy")
+            ? $("enableBuy").checked
             : true;
 
     const sellEnabled =
-        $("sellStrategy")
-            ? $("sellStrategy").checked
+        $("enableSell")
+            ? $("enableSell").checked
             : true;
+
+    updateStrategyStatus();
 
     log(
         `BUY Strategy: ${
@@ -431,35 +471,64 @@ async function fetchDeltaData() {
             "FETCHING"
         );
 
+        log("");
+        log("================================");
+        log("DELTA DATA FETCH");
+        log("================================");
+
         log(
             "Starting Delta historical data request..."
         );
 
         const symbol =
-            $("symbol").value ||
+            $("symbol")?.value ||
             CONFIG.symbol;
 
-        const startDate =
-            new Date(
-                $("start").value
+        const startValue =
+            $("start")?.value;
+
+        const endValue =
+            $("end")?.value;
+
+        if (!startValue) {
+
+            throw new Error(
+                "Start date is required."
             );
+        }
+
+        if (!endValue) {
+
+            throw new Error(
+                "End date is required."
+            );
+        }
+
+        const startDate =
+            new Date(startValue);
 
         const endDate =
-            new Date(
-                $("end").value
-            );
+            new Date(endValue);
 
         if (
             Number.isNaN(
                 startDate.getTime()
-            ) ||
+            )
+        ) {
+
+            throw new Error(
+                "Please select a valid start date."
+            );
+        }
+
+        if (
             Number.isNaN(
                 endDate.getTime()
             )
         ) {
 
             throw new Error(
-                "Please select valid start and end dates."
+                "Please select a valid end date."
             );
         }
 
@@ -489,6 +558,14 @@ async function fetchDeltaData() {
         );
 
         log(
+            `Start timestamp: ${start}`
+        );
+
+        log(
+            `End timestamp: ${end}`
+        );
+
+        log(
             `Start: ${formatDateTime(start)}`
         );
 
@@ -497,17 +574,42 @@ async function fetchDeltaData() {
         );
 
         log(
-            "Fetching 5-minute candles..."
+            "Calling fetchBatches()..."
         );
 
-        data =
+        // ====================================================
+        // FETCH DATA
+        // ====================================================
+
+        const fetchedData =
             await fetchBatches({
                 symbol,
                 start,
                 end
             });
 
-        if (!data.length) {
+        // ====================================================
+        // CHECK RESPONSE
+        // ====================================================
+
+        if (
+            !Array.isArray(
+                fetchedData
+            )
+        ) {
+
+            throw new Error(
+                "Delta fetch did not return an array of candles."
+            );
+        }
+
+        log(
+            `Raw Delta candles received: ${
+                fetchedData.length.toLocaleString()
+            }`
+        );
+
+        if (!fetchedData.length) {
 
             throw new Error(
                 "Delta returned no candle data."
@@ -522,21 +624,40 @@ async function fetchDeltaData() {
             new Map();
 
         for (
-            const candle of data
+            const candle of fetchedData
         ) {
 
-            unique.set(
-                candle.time,
-                candle
-            );
+            if (
+                candle &&
+                candle.time !== undefined &&
+                candle.time !== null
+            ) {
+
+                unique.set(
+                    candle.time,
+                    candle
+                );
+            }
         }
 
         data =
             [...unique.values()]
                 .sort(
                     (a, b) =>
-                        a.time - b.time
+                        Number(a.time) -
+                        Number(b.time)
                 );
+
+        // ====================================================
+        // FINAL DATA CHECK
+        // ====================================================
+
+        if (!data.length) {
+
+            throw new Error(
+                "Delta data was received, but no valid candles were found."
+            );
+        }
 
         const first =
             data[0];
@@ -551,7 +672,9 @@ async function fetchDeltaData() {
         }
 
         log(
-            `Successfully loaded ${data.length.toLocaleString()} candles`
+            `Successfully loaded ${
+                data.length.toLocaleString()
+            } unique candles`
         );
 
         log(
@@ -560,6 +683,10 @@ async function fetchDeltaData() {
 
         log(
             `Actual data end: ${formatDateTime(last.time)}`
+        );
+
+        log(
+            "Delta data fetch completed successfully."
         );
 
         setStatus(
@@ -577,6 +704,7 @@ async function fetchDeltaData() {
         );
 
         console.error(
+            "Delta fetch error:",
             error
         );
     }
@@ -592,15 +720,19 @@ function getSettings() {
     // DATE RANGE
     // ========================================================
 
-    const startElement = $("start");
-    const endElement = $("end");
+    const startElement =
+        $("start");
+
+    const endElement =
+        $("end");
 
     const start =
         startElement
             ? Math.floor(
                 new Date(
                     startElement.value
-                ).getTime() / 1000
+                ).getTime() /
+                1000
             )
             : 0;
 
@@ -609,10 +741,10 @@ function getSettings() {
             ? Math.floor(
                 new Date(
                     endElement.value
-                ).getTime() / 1000
+                ).getTime() /
+                1000
             )
             : 0;
-
 
     // ========================================================
     // BUY / SELL STRATEGY
@@ -624,7 +756,6 @@ function getSettings() {
     const sellElement =
         $("enableSell");
 
-
     const enableBuy =
         buyElement
             ? buyElement.checked === true
@@ -634,7 +765,6 @@ function getSettings() {
         sellElement
             ? sellElement.checked === true
             : false;
-
 
     // ========================================================
     // CAPITAL
@@ -650,7 +780,6 @@ function getSettings() {
             )
             : 0;
 
-
     // ========================================================
     // RISK
     // ========================================================
@@ -664,7 +793,6 @@ function getSettings() {
                 riskElement.value
             )
             : 0;
-
 
     // ========================================================
     // LEVERAGE
@@ -680,7 +808,6 @@ function getSettings() {
             )
             : 1;
 
-
     // ========================================================
     // RISK / REWARD
     // ========================================================
@@ -695,7 +822,6 @@ function getSettings() {
             )
             : 0;
 
-
     // ========================================================
     // MACD
     // ========================================================
@@ -708,7 +834,6 @@ function getSettings() {
 
     const signalElement =
         $("signal");
-
 
     const fast =
         fastElement
@@ -731,7 +856,6 @@ function getSettings() {
             )
             : 9;
 
-
     // ========================================================
     // EMA
     // ========================================================
@@ -744,8 +868,7 @@ function getSettings() {
             ? Number(
                 emaElement.value
             )
-            : 20;
-
+            : 9;
 
     // ========================================================
     // FINAL SETTINGS
@@ -777,7 +900,6 @@ function getSettings() {
 
         enableSell
     };
-
 
     // ========================================================
     // DEBUG
@@ -815,7 +937,6 @@ function getSettings() {
         "FINAL SETTINGS:",
         settings
     );
-
 
     return settings;
 }
@@ -925,9 +1046,7 @@ function validateSettings(settings) {
 // RENDER METRICS
 // ============================================================
 
-function renderMetrics(
-    result
-) {
+function renderMetrics(result) {
 
     const metrics =
         $("metrics");
@@ -1003,6 +1122,7 @@ function renderMetrics(
             .map(
                 ([label, value]) => `
                     <div class="metric">
+
                         <small>
                             ${label}
                         </small>
@@ -1010,6 +1130,7 @@ function renderMetrics(
                         <strong>
                             ${value}
                         </strong>
+
                     </div>
                 `
             )
@@ -1020,9 +1141,7 @@ function renderMetrics(
 // RENDER DEBUG
 // ============================================================
 
-function renderDebug(
-    debug
-) {
+function renderDebug(debug) {
 
     log("");
     log("--------------------------------");
@@ -1184,9 +1303,7 @@ function renderDebug(
 // RENDER TRADES
 // ============================================================
 
-function renderTrades(
-    trades
-) {
+function renderTrades(trades) {
 
     const table =
         $("trades");
@@ -1194,10 +1311,6 @@ function renderTrades(
     if (!table) {
         return;
     }
-
-    // ========================================================
-    // NO TRADES
-    // ========================================================
 
     if (
         !trades ||
@@ -1214,10 +1327,6 @@ function renderTrades(
 
         return;
     }
-
-    // ========================================================
-    // TRADES
-    // ========================================================
 
     table.innerHTML =
         trades
@@ -1237,19 +1346,13 @@ function renderTrades(
                     return `
                         <tr>
 
-                            <!-- # -->
-
                             <td>
                                 ${index + 1}
                             </td>
 
-                            <!-- SIDE -->
-
                             <td style="${sideClass}">
                                 ${trade.side || "-"}
                             </td>
-
-                            <!-- SETUP TIME -->
 
                             <td>
                                 ${formatDateTime(
@@ -1257,15 +1360,11 @@ function renderTrades(
                                 )}
                             </td>
 
-                            <!-- ENTRY TIME -->
-
                             <td>
                                 ${formatDateTime(
                                     trade.entryTime
                                 )}
                             </td>
-
-                            <!-- ENTRY -->
 
                             <td>
                                 ${formatPrice(
@@ -1273,15 +1372,11 @@ function renderTrades(
                                 )}
                             </td>
 
-                            <!-- SL -->
-
                             <td>
                                 ${formatPrice(
                                     trade.sl
                                 )}
                             </td>
-
-                            <!-- TP -->
 
                             <td>
                                 ${formatPrice(
@@ -1289,21 +1384,15 @@ function renderTrades(
                                 )}
                             </td>
 
-                            <!-- EXIT -->
-
                             <td>
                                 ${formatPrice(
                                     trade.exitPrice
                                 )}
                             </td>
 
-                            <!-- RESULT -->
-
                             <td style="${resultClass}">
                                 ${trade.result || "-"}
                             </td>
-
-                            <!-- R -->
 
                             <td>
                                 ${formatNumber(
@@ -1415,6 +1504,11 @@ function runBacktest() {
         // LOG STRATEGIES
         // ====================================================
 
+        log("");
+        log("--------------------------------");
+        log("SELECTED STRATEGIES");
+        log("--------------------------------");
+
         log(
             `BUY Strategy: ${
                 settings.enableBuy
@@ -1448,17 +1542,7 @@ function runBacktest() {
         );
 
         // ====================================================
-        // IMPORTANT
-        // ====================================================
-        //
-        // The complete loaded data is passed to backtest().
-        //
-        // This allows the backtester to calculate historical
-        // EMA/MACD warm-up BEFORE settings.start.
-        //
-        // Therefore indicators should NOT be calculated only
-        // from the selected backtest window.
-        //
+        // WARMUP
         // ====================================================
 
         log(
@@ -1478,6 +1562,28 @@ function runBacktest() {
             );
 
         // ====================================================
+        // CHECK RESULT
+        // ====================================================
+
+        if (!result) {
+
+            throw new Error(
+                "Backtester returned no result."
+            );
+        }
+
+        if (
+            !Array.isArray(
+                result.trades
+            )
+        ) {
+
+            throw new Error(
+                "Backtester result does not contain trades array."
+            );
+        }
+
+        // ====================================================
         // LOG TRADE COUNT
         // ====================================================
 
@@ -1495,9 +1601,7 @@ function runBacktest() {
             stats(
                 result.trades,
                 settings.capital,
-                settings.r
-                    ? settings.r
-                    : settings.risk
+                settings.risk
             );
 
         // ====================================================
@@ -1521,7 +1625,7 @@ function runBacktest() {
         // ====================================================
 
         renderDebug(
-            result.debug
+            result.debug || {}
         );
 
         // ====================================================
@@ -1593,10 +1697,6 @@ function runBacktest() {
                 2
             )}%`
         );
-
-        // ====================================================
-        // LEVERAGE NOTE
-        // ====================================================
 
         log(
             `Position leverage setting: ${settings.leverage}×`
@@ -1670,9 +1770,9 @@ function resetApplication() {
     // RESET BUY
     // ========================================================
 
-    if ($("buyStrategy")) {
+    if ($("enableBuy")) {
 
-        $("buyStrategy").checked =
+        $("enableBuy").checked =
             true;
     }
 
@@ -1680,9 +1780,9 @@ function resetApplication() {
     // RESET SELL
     // ========================================================
 
-    if ($("sellStrategy")) {
+    if ($("enableSell")) {
 
-        $("sellStrategy").checked =
+        $("enableSell").checked =
             true;
     }
 
@@ -1701,6 +1801,8 @@ function resetApplication() {
     // ========================================================
 
     setDefaultDates();
+
+    updateStrategyStatus();
 
     setStatus(
         "READY"
@@ -1749,7 +1851,13 @@ if ($("choose")) {
         "click",
         () => {
 
-            $("file").click();
+            const fileInput =
+                $("file");
+
+            if (fileInput) {
+
+                fileInput.click();
+            }
         }
     );
 }
@@ -1806,15 +1914,20 @@ if ($("reset")) {
 // BUY STRATEGY TOGGLE
 // ============================================================
 
-if ($("buyStrategy")) {
+if ($("enableBuy")) {
 
-    $("buyStrategy").addEventListener(
+    $("enableBuy").addEventListener(
         "change",
         () => {
 
+            const enabled =
+                $("enableBuy").checked;
+
+            updateStrategyStatus();
+
             log(
-                `BUY Strategy: ${
-                    $("buyStrategy").checked
+                `BUY Strategy changed: ${
+                    enabled
                         ? "ON"
                         : "OFF"
                 }`
@@ -1827,15 +1940,20 @@ if ($("buyStrategy")) {
 // SELL STRATEGY TOGGLE
 // ============================================================
 
-if ($("sellStrategy")) {
+if ($("enableSell")) {
 
-    $("sellStrategy").addEventListener(
+    $("enableSell").addEventListener(
         "change",
         () => {
 
+            const enabled =
+                $("enableSell").checked;
+
+            updateStrategyStatus();
+
             log(
-                `SELL Strategy: ${
-                    $("sellStrategy").checked
+                `SELL Strategy changed: ${
+                    enabled
                         ? "ON"
                         : "OFF"
                 }`
